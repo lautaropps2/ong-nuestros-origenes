@@ -414,11 +414,12 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
   }
-  // Excel con 3 hojas:
-  //   1. "Resumen por libro": cuántos libros se compraron de cada título y color (p. ej. 100 de uno, 2 de otro)
-  //   2. "Compras": una fila por compra (un QR), con la cantidad de libros
-  //   3. "Resumen por día"
-  // Las compras anuladas aparecen en "Compras" pero no se suman en los resúmenes.
+  // Excel con 4 hojas:
+  //   1. "Pedidos": la hoja que se abre primero. Una fila por compra con Nombre, Contacto, Libro, Cantidad y Color
+  //   2. "Resumen por libro": cuántos libros se compraron de cada título y color (p. ej. 100 de uno, 2 de otro)
+  //   3. "Compras": una fila por compra (un QR) con todos los datos: código, estado, fechas, notas…
+  //   4. "Resumen por día"
+  // Las compras anuladas no aparecen en "Pedidos" ni se suman en los resúmenes; en "Compras" sí aparecen, con su estado.
   function excel(dias) {
     var desde = dias ? diaClave(Date.now() - (dias - 1) * 86400000) : "";
     var lista = DATA.filter(function (p) { return !desde || partes(p.creado).dia >= desde; })
@@ -428,7 +429,13 @@
     var mil = function (n) { return { v: n || 0, s: 2 }; }, B = function (v) { return { v: v, s: 5 }; }, BM = function (n) { return { v: n || 0, s: 6 }; };
     var activas = lista.filter(function (p) { return p.estado !== "Anulado"; });
 
-    // 1. Resumen por libro (y color)
+    // Pedidos: lo justo para preparar y entregar cada compra
+    var contacto = function (p) { return [p.telefono, p.correo].filter(function (v) { return v; }).join(" / "); };
+    var pedidos = [["Nombre", "Contacto", "Libro", "Cantidad", "Color"]].concat(activas.map(function (p) {
+      return [p.nombre || "", contacto(p), p.libro || "", mil(cant(p)), p.color || ""];
+    }));
+
+    // Resumen por libro (y color)
     function cuenta() { return { compras: 0, libros: 0, conf: 0, pend: 0, env: 0, ent: 0, plata: 0 }; }
     function sumar(r, p) {
       var n = cant(p); r.compras++; r.libros += n;
@@ -456,7 +463,7 @@
     });
     resumenLibro.push(filaR("TOTAL", "", total, true));
 
-    // 2. Compras
+    // Compras (detalle completo)
     var compras = [["Fecha y hora", "Código", "Libro", "Color", "Formato", "Cantidad de libros", "Valor c/u", "Total", "Nombre", "Correo", "Teléfono", "Comuna", "Estado", "Pago confirmado", "Enviado", "Entregado", "Residencia / hogar", "Notas internas"]]
       .concat(lista.map(function (p) {
         var n = cant(p);
@@ -464,7 +471,7 @@
           p.estado, dt(p.pago), dt(p.envio), dt(p.entrega), p.residencia || "", p.notas || ""];
       }));
 
-    // 3. Resumen por día
+    // Resumen por día
     var dias_ = {}, tot = cuenta();
     activas.forEach(function (p) { var k = partes(p.creado).dia; sumar(dias_[k] || (dias_[k] = cuenta()), p); sumar(tot, p); });
     var resumenDia = [["Día", "Compras", "Libros comprados", "Pago confirmado", "Enviados", "Entregados", "Recaudado"]].concat(Object.keys(dias_).sort().map(function (k) {
@@ -474,6 +481,7 @@
     resumenDia.push([B("Total"), BM(tot.compras), BM(tot.libros), BM(tot.conf), BM(tot.env), BM(tot.ent), BM(tot.plata)]);
 
     var blob = XLSX.libro([
+      { nombre: "Pedidos", filas: pedidos, anchos: [30, 42, 46, 10, 14] },
       { nombre: "Resumen por libro", filas: resumenLibro, anchos: [40, 16, 17, 10, 16, 18, 11, 12, 14] },
       { nombre: "Compras", filas: compras, anchos: [17, 16, 36, 10, 10, 12, 11, 12, 26, 30, 16, 16, 18, 17, 17, 17, 26, 30] },
       { nombre: "Resumen por día", filas: resumenDia, anchos: [14, 10, 17, 16, 12, 12, 14] }

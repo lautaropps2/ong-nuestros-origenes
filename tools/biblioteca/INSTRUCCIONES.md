@@ -51,8 +51,10 @@ Para probar, compra un libro en /biblioteca. Debe aparecer el QR y el pedido deb
   - El QR del comprador muestra el cambio en menos de un minuto.
 - **Varios libros a la vez:** marca las casillas de la izquierda y abajo elige **Marcar: …** → **Aplicar**.
 - **Meta:** solo cuentan los libros *Comprado*, *Enviado* o *Entregado*. Los *Pendiente de pago* no suman, así que nadie puede inflar la meta con compras falsas.
-- **Excel:** el botón **Excel últimos 7 días** descarga un .xlsx con dos hojas.
-  - *Pedidos:* fecha y hora, código, libro, color y datos del comprador.
+- **Excel:** el botón **Excel últimos 7 días** descarga un .xlsx que se abre en la hoja *Pedidos*.
+  - *Pedidos:* una fila por compra con **Nombre, Contacto** (teléfono / correo), **Libro, Cantidad** y **Color**. No incluye las compras anuladas.
+  - *Resumen por libro:* cuántos libros se compraron de cada título y color.
+  - *Compras:* todos los datos de cada compra (código, estado, fechas, comuna, residencia y notas).
   - *Resumen por día.*
   - **Excel completo** descarga toda la campaña.
 - **QR de un pedido:** el botón **QR** de cada fila sirve para:
