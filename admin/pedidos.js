@@ -328,8 +328,11 @@
   });
 
   /* ---------------- Excel (.xlsx) ---------------- */
+  // Arma el .xlsx en el navegador, sin librerías: un ZIP sin compresión con el XML de Excel
+  // (estilos y colores, celdas combinadas, filtros, encabezados fijos y ajustes de impresión).
   var XLSX = (function () {
     var enc = new TextEncoder();
+    var NS = "http://schemas.openxmlformats.org/";
     var tabla = (function () { var t = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
     function crc32(u) { var c = 0xFFFFFFFF; for (var i = 0; i < u.length; i++) c = tabla[(c ^ u[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
     function zip(files) { // ZIP sin compresión: suficiente para Excel
@@ -357,24 +360,91 @@
     }
     function x(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ""); }
     function col(n) { var s = ""; n++; while (n) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
-    // Celdas: texto, número, o {v, s} con estilo (1 encabezado, 2 miles, 3 fecha y hora, 4 fecha, 5 negrita, 6 negrita con miles)
-    function hoja(filas, anchos) {
-      var cols = "<cols>" + anchos.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join("") + "</cols>";
-      var data = filas.map(function (f, ri) {
-        return '<row r="' + (ri + 1) + '">' + f.map(function (v, ci) {
-          var ref = col(ci) + (ri + 1), s = ri === 0 ? 1 : 0;
-          if (v && typeof v === "object") { s = v.s; v = v.v; }
-          if (v === "" || v == null) return "";
-          if (typeof v === "number" && isFinite(v)) return '<c r="' + ref + '"' + (s ? ' s="' + s + '"' : "") + "><v>" + v + "</v></c>";
-          return '<c r="' + ref + '"' + (s ? ' s="' + s + '"' : "") + ' t="inlineStr"><is><t xml:space="preserve">' + x(v) + "</t></is></c>";
+    function abs(ref) { return ref.replace(/([A-Z]+)(\d+)/g, "$$$1$$$2"); } // A4:J20 → $A$4:$J$20
+
+    // Estilos de celda: { b, i, sz, color, font, fill, borde, fmt, h, v, wrap, indent } → índice de cellXfs.
+    function Estilos() {
+      var fonts = [], borders = [], fmts = [], xfs = [], cache = {};
+      var fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
+      function add(lista, xml) { var i = lista.indexOf(xml); if (i < 0) { lista.push(xml); i = lista.length - 1; } return i; }
+      function lado(n, d) { return d ? "<" + n + ' style="' + d[0] + '"><color rgb="FF' + d[1] + '"/></' + n + ">" : "<" + n + "/>"; }
+      function borde(tipo) {
+        var fina = ["thin", "DEDCD5"], fuerte = ["medium", "0B0B0C"], d = {};
+        if (tipo === "fina" || tipo === "cabecera" || tipo === "total") d = { l: fina, r: fina, t: fina, b: fina };
+        if (tipo === "cabecera") d.b = fuerte;
+        if (tipo === "total") d.t = fuerte;
+        if (tipo === "seccion") d = { b: fuerte };
+        return "<border>" + lado("left", d.l) + lado("right", d.r) + lado("top", d.t) + lado("bottom", d.b) + "<diagonal/></border>";
+      }
+      function id(e) {
+        e = e || {};
+        var k = JSON.stringify(e);
+        if (cache[k] !== undefined) return cache[k];
+        var font = add(fonts, "<font>" + (e.b ? "<b/>" : "") + (e.i ? "<i/>" : "") + '<sz val="' + (e.sz || 11) + '"/><color rgb="FF' + (e.color || "1F1F1C") + '"/>' +
+          '<name val="' + (e.font || "Calibri") + '"/><family val="' + (e.font === "Consolas" ? 3 : 2) + '"/></font>');
+        var fill = e.fill ? add(fills, '<fill><patternFill patternType="solid"><fgColor rgb="FF' + e.fill + '"/><bgColor indexed="64"/></patternFill></fill>') : 0;
+        var bor = add(borders, borde(e.borde));
+        var fmt = e.fmt ? 164 + add(fmts, e.fmt) : 0;
+        xfs.push('<xf numFmtId="' + fmt + '" fontId="' + font + '" fillId="' + fill + '" borderId="' + bor + '" xfId="0"' + (fmt ? ' applyNumberFormat="1"' : "") +
+          ' applyFont="1"' + (fill ? ' applyFill="1"' : "") + ' applyBorder="1" applyAlignment="1"><alignment' + (e.h ? ' horizontal="' + e.h + '"' : "") +
+          ' vertical="' + (e.v || "center") + '"' + (e.wrap ? ' wrapText="1"' : "") + (e.indent ? ' indent="' + e.indent + '"' : "") + "/></xf>");
+        return (cache[k] = xfs.length - 1);
+      }
+      id({}); // índice 0: estilo normal
+      function xml() {
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="' + NS + 'spreadsheetml/2006/main">' +
+          (fmts.length ? '<numFmts count="' + fmts.length + '">' + fmts.map(function (f, i) { return '<numFmt numFmtId="' + (164 + i) + '" formatCode="' + x(f) + '"/>'; }).join("") + "</numFmts>" : "") +
+          '<fonts count="' + fonts.length + '">' + fonts.join("") + "</fonts>" +
+          '<fills count="' + fills.length + '">' + fills.join("") + "</fills>" +
+          '<borders count="' + borders.length + '">' + borders.join("") + "</borders>" +
+          '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+          '<cellXfs count="' + xfs.length + '">' + xfs.join("") + "</cellXfs>" +
+          '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+      }
+      return { id: id, xml: xml };
+    }
+
+    // h: { nombre, color, anchos, filas, combinar, filtro, fijar: { filas, cols }, titulos (fila que se repite al imprimir), vertical }
+    // Cada fila es una lista de celdas o { alto, c: [celdas] }; cada celda es un valor o { v, s: estilo }.
+    function hoja(h, est, n) {
+      var fy = (h.fijar && h.fijar.filas) || 0, fx = (h.fijar && h.fijar.cols) || 0;
+      var pane = fy || fx ? "<pane" + (fx ? ' xSplit="' + fx + '"' : "") + (fy ? ' ySplit="' + fy + '"' : "") + ' topLeftCell="' + col(fx) + (fy + 1) +
+        '" activePane="' + (fx && fy ? "bottomRight" : fy ? "bottomLeft" : "topRight") + '" state="frozen"/>' : "";
+      var filas = h.filas.map(function (f, ri) {
+        var celdas = Array.isArray(f) ? f : f.c || [], alto = Array.isArray(f) ? 0 : f.alto, r = ri + 1;
+        return '<row r="' + r + '"' + (alto ? ' ht="' + alto + '" customHeight="1"' : "") + ">" + celdas.map(function (v, ci) {
+          var s = 0;
+          if (v && typeof v === "object") { s = est.id(v.s); v = v.v; }
+          var ref = col(ci) + r, sa = s ? ' s="' + s + '"' : "";
+          if (v === "" || v == null || (typeof v === "number" && !isFinite(v))) return s ? '<c r="' + ref + '"' + sa + "/>" : "";
+          if (typeof v === "number") return '<c r="' + ref + '"' + sa + "><v>" + v + "</v></c>";
+          return '<c r="' + ref + '"' + sa + ' t="inlineStr"><is><t xml:space="preserve">' + x(v) + "</t></is></c>";
         }).join("") + "</row>";
       }).join("");
-      return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-        '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
-        '<sheetFormatPr defaultRowHeight="15"/>' + cols + "<sheetData>" + data + "</sheetData></worksheet>";
+      var comb = h.combinar || [];
+      return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="' + NS + 'spreadsheetml/2006/main">' +
+        "<sheetPr>" + (h.color ? '<tabColor rgb="FF' + h.color + '"/>' : "") + '<pageSetUpPr fitToPage="1"/></sheetPr>' +
+        '<sheetViews><sheetView workbookViewId="0" showGridLines="0"' + (n === 0 ? ' tabSelected="1"' : "") + ">" + pane + "</sheetView></sheetViews>" +
+        '<sheetFormatPr defaultRowHeight="15"/>' +
+        "<cols>" + h.anchos.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join("") + "</cols>" +
+        "<sheetData>" + filas + "</sheetData>" +
+        (h.filtro ? '<autoFilter ref="' + h.filtro + '"/>' : "") +
+        (comb.length ? '<mergeCells count="' + comb.length + '">' + comb.map(function (m) { return '<mergeCell ref="' + m + '"/>'; }).join("") + "</mergeCells>" : "") +
+        '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.6" header="0.3" footer="0.3"/>' +
+        '<pageSetup orientation="' + (h.vertical ? "portrait" : "landscape") + '" fitToWidth="1" fitToHeight="0"/>' +
+        "<headerFooter><oddFooter>" + x("&L&8ONG Nuestros Orígenes · " + h.nombre + "&R&8Página &P de &N") + "</oddFooter></headerFooter>" +
+        "</worksheet>";
     }
-    var NS = "http://schemas.openxmlformats.org/";
-    function libro(hojas) { // [{nombre, filas, anchos}]
+
+    function libro(hojas) {
+      var est = Estilos();
+      var datos = hojas.map(function (h, i) { return hoja(h, est, i); }); // primero las hojas: así quedan registrados sus estilos
+      var nombres = [];
+      hojas.forEach(function (h, i) {
+        var q = "'" + h.nombre.replace(/'/g, "''") + "'!";
+        if (h.filtro) nombres.push('<definedName name="_xlnm._FilterDatabase" localSheetId="' + i + '" hidden="1">' + x(q + abs(h.filtro)) + "</definedName>");
+        if (h.titulos) nombres.push('<definedName name="_xlnm.Print_Titles" localSheetId="' + i + '">' + x(q + "$" + h.titulos + ":$" + h.titulos) + "</definedName>");
+      });
       var files = [
         { name: "[Content_Types].xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="' + NS + 'package/2006/content-types">' +
           '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
@@ -383,30 +453,19 @@
           hojas.map(function (h, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join("") + "</Types>" },
         { name: "_rels/.rels", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="' + NS + 'package/2006/relationships">' +
           '<Relationship Id="rId1" Type="' + NS + 'officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
-        { name: "xl/workbook.xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="' + NS + 'spreadsheetml/2006/main" xmlns:r="' + NS + 'officeDocument/2006/relationships"><sheets>' +
-          hojas.map(function (h, i) { return '<sheet name="' + x(h.nombre) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join("") + "</sheets></workbook>" },
+        { name: "xl/workbook.xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="' + NS + 'spreadsheetml/2006/main" xmlns:r="' + NS + 'officeDocument/2006/relationships">' +
+          '<bookViews><workbookView activeTab="0"/></bookViews><sheets>' +
+          hojas.map(function (h, i) { return '<sheet name="' + x(h.nombre) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join("") + "</sheets>" +
+          (nombres.length ? "<definedNames>" + nombres.join("") + "</definedNames>" : "") + "</workbook>" },
         { name: "xl/_rels/workbook.xml.rels", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="' + NS + 'package/2006/relationships">' +
           hojas.map(function (h, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + NS + 'officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join("") +
           '<Relationship Id="rId' + (hojas.length + 1) + '" Type="' + NS + 'officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
-        { name: "xl/styles.xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="' + NS + 'spreadsheetml/2006/main">' +
-          '<numFmts count="2"><numFmt numFmtId="164" formatCode="dd-mm-yyyy hh:mm"/><numFmt numFmtId="165" formatCode="dd-mm-yyyy"/></numFmts>' +
-          '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
-          '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7D417"/><bgColor indexed="64"/></patternFill></fill></fills>' +
-          '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
-          '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-          '<cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
-          '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
-          '<xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
-          '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
-          '<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
-          '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
-          '<xf numFmtId="3" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"/></cellXfs>' +
-          '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' }
+        { name: "xl/styles.xml", data: est.xml() }
       ];
-      hojas.forEach(function (h, i) { files.push({ name: "xl/worksheets/sheet" + (i + 1) + ".xml", data: hoja(h.filas, h.anchos) }); });
+      datos.forEach(function (d, i) { files.push({ name: "xl/worksheets/sheet" + (i + 1) + ".xml", data: d }); });
       return zip(files);
     }
-    return { libro: libro };
+    return { libro: libro, col: col };
   })();
 
   function bajar(blob, nombre) {
@@ -414,81 +473,262 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
   }
-  // Excel con 4 hojas:
-  //   1. "Pedidos": la hoja que se abre primero. Una fila por compra con Nombre, Contacto, Libro, Cantidad y Color
-  //   2. "Resumen por libro": cuántos libros se compraron de cada título y color (p. ej. 100 de uno, 2 de otro)
-  //   3. "Compras": una fila por compra (un QR) con todos los datos: código, estado, fechas, notas…
-  //   4. "Resumen por día"
-  // Las compras anuladas no aparecen en "Pedidos" ni se suman en los resúmenes; en "Compras" sí aparecen, con su estado.
+
+  // Colores del Excel (los mismos del panel)
+  var K = { tinta: "0B0B0C", gris: "6B6B66", apagado: "8C8C86", suave: "F1F0EB", suave2: "E7E5DE", banda: "F8F7F3", amarillo: "F7D417" };
+  // Cada compra está en una etapa. Las cuatro primeras suman el total de libros; las anuladas no se cuentan.
+  var ETAPAS = {
+    pend:   { estado: "Pendiente de pago", pago: "Pendiente", entrega: "Esperando pago", fill: "FCE3A6", color: "7A4B00" },
+    porEnv: { estado: "Comprado",          pago: "Pagado",    entrega: "Por enviar",     fill: "FDF0A6", color: "5C4B00" },
+    env:    { estado: "Enviado",           pago: "Pagado",    entrega: "Enviado",        fill: "D3E0FA", color: "123E9C" },
+    ent:    { estado: "Entregado",         pago: "Pagado",    entrega: "Entregado",      fill: "00A651", color: "FFFFFF" },
+    anu:    { estado: "Anulado",           pago: "Anulado",   entrega: "—",              fill: "FAD4D2", color: "A30D08" }
+  };
+  var PAGADO = { fill: "C9EED8", color: "00632F" }, ESPERA = { fill: "EFEEE9", color: "6B6B66" };
+  // La celda "Color" se pinta del color del libro
+  var TONOS = { rojo: ["E3120B", "FFFFFF"], amarillo: ["F7D417", "1F1F1C"], azul: ["1D5BD8", "FFFFFF"], celeste: ["9CC9F5", "0B2E55"],
+    verde: ["00A651", "FFFFFF"], naranjo: ["F28C28", "FFFFFF"], naranja: ["F28C28", "FFFFFF"], rosado: ["F4A6C6", "5A1030"], rosa: ["F4A6C6", "5A1030"],
+    fucsia: ["D6157E", "FFFFFF"], morado: ["7B3FA0", "FFFFFF"], violeta: ["7B3FA0", "FFFFFF"], lila: ["C8A8E9", "3A1F5C"], negro: ["1F1F1C", "FFFFFF"],
+    blanco: ["FFFFFF", "1F1F1C"], gris: ["A3A39D", "1F1F1C"], cafe: ["7A4A2A", "FFFFFF"], marron: ["7A4A2A", "FFFFFF"], dorado: ["D4AF37", "1F1F1C"],
+    plateado: ["C9CCD1", "1F1F1C"], beige: ["E8DCC2", "1F1F1C"], turquesa: ["1FB5AD", "FFFFFF"] };
+  function etapa(p) {
+    return p.estado === "Anulado" ? "anu" : p.estado === "Comprado" ? "porEnv" : p.estado === "Enviado" ? "env" : p.estado === "Entregado" ? "ent" : "pend";
+  }
+  function tono(nombre) {
+    var k = String(nombre || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim().split(/\s+/)[0];
+    return TONOS[k] || null;
+  }
+
+  // Excel con 4 hojas, con colores y filtros en los encabezados:
+  //   1. "Pedidos" (se abre primero): una fila por compra con N°, fecha, nombre, contacto, libro, color, cantidad,
+  //      estado de pago (Pendiente / Pagado / Anulado), entrega (Esperando pago / Por enviar / Enviado / Entregado) y código.
+  //   2. "Resumen": totales, avance de la meta y libros por título y color.
+  //   3. "Por día": compras y libros de cada día.
+  //   4. "Detalle": todos los datos guardados de cada compra (fechas, comuna, residencia, notas…).
+  // El Excel completo trae TODAS las compras guardadas desde la primera: nada se borra por antigüedad.
+  // Las anuladas aparecen (en rojo) pero no se suman en los totales.
   function excel(dias) {
+    var porFecha = function (a, b) { return a.creado < b.creado ? -1 : a.creado > b.creado ? 1 : 0; };
+    var todas = DATA.slice().sort(porFecha);
+    var numero = {}; todas.forEach(function (p, i) { numero[p.codigo] = i + 1; }); // N°: orden de llegada desde la primera compra
     var desde = dias ? diaClave(Date.now() - (dias - 1) * 86400000) : "";
-    var lista = DATA.filter(function (p) { return !desde || partes(p.creado).dia >= desde; })
-      .slice().sort(function (a, b) { return a.creado < b.creado ? -1 : a.creado > b.creado ? 1 : 0; });
+    var lista = todas.filter(function (p) { return !desde || partes(p.creado).dia >= desde; });
     if (!lista.length) { toast(dias ? "No hay compras en los últimos " + dias + " días" : "Aún no hay compras", true); return; }
-    var dt = function (iso) { var v = serialExcel(iso); return v === "" ? "" : { v: v, s: 3 }; };
-    var mil = function (n) { return { v: n || 0, s: 2 }; }, B = function (v) { return { v: v, s: 5 }; }, BM = function (n) { return { v: n || 0, s: 6 }; };
-    var activas = lista.filter(function (p) { return p.estado !== "Anulado"; });
 
-    // Pedidos: lo justo para preparar y entregar cada compra
-    var contacto = function (p) { return [p.telefono, p.correo].filter(function (v) { return v; }).join(" / "); };
-    var pedidos = [["Nombre", "Contacto", "Libro", "Cantidad", "Color"]].concat(activas.map(function (p) {
-      return [p.nombre || "", contacto(p), p.libro || "", mil(cant(p)), p.color || ""];
-    }));
-
-    // Resumen por libro (y color)
-    function cuenta() { return { compras: 0, libros: 0, conf: 0, pend: 0, env: 0, ent: 0, plata: 0 }; }
+    // Totales en libros (salvo "compras" y "anu", que cuentan compras)
+    function cuenta() { return { compras: 0, libros: 0, pend: 0, porEnv: 0, env: 0, ent: 0, pagados: 0, plata: 0, anu: 0 }; }
     function sumar(r, p) {
-      var n = cant(p); r.compras++; r.libros += n;
-      if (CONF.indexOf(p.estado) >= 0) { r.conf += n; r.plata += (p.valor || 0) * n; }
-      if (p.estado === "Pendiente de pago") r.pend += n;
-      if (p.estado === "Enviado" || p.estado === "Entregado") r.env += n;
-      if (p.estado === "Entregado") r.ent += n;
+      var e = etapa(p), n = cant(p);
+      if (e === "anu") { r.anu++; return; }
+      r.compras++; r.libros += n; r[e] += n;
+      if (e !== "pend") { r.pagados += n; r.plata += (p.valor || 0) * n; }
     }
-    var porLibro = {}, total = cuenta();
-    activas.forEach(function (p) {
-      var L = porLibro[p.libro] || (porLibro[p.libro] = { total: cuenta(), colores: {} });
-      var k = p.color || "—";
-      sumar(L.total, p); sumar(L.colores[k] || (L.colores[k] = cuenta()), p); sumar(total, p);
-    });
-    var filaR = function (a, b, r, neg) {
-      var N = neg ? BM : mil;
-      return [neg ? B(a) : a, neg ? B(b) : b, N(r.libros), N(r.compras), N(r.conf), N(r.pend), N(r.env), N(r.ent), N(r.plata)];
+    var tot = cuenta(); lista.forEach(function (p) { sumar(tot, p); });
+    var conValor = lista.some(function (p) { return (p.valor || 0) > 0; });
+    var plural = function (n, uno, varios) { return num(n) + " " + (n === 1 ? uno : varios); };
+    var periodo = dias ? "Compras de los últimos " + dias + " días (desde el " + desde.split("-").reverse().join("-") + ")" : "Todas las compras desde el inicio";
+    var pie = "ONG Nuestros Orígenes · Descargado el " + fecha(new Date().toISOString()) + " · " + periodo;
+
+    // Estilos
+    var MIL = "#,##0", CERO = '#,##0;-#,##0;"–"', PESOS = '"$"#,##0', FECHA_HORA = "dd-mm-yyyy hh:mm", DIA = "[$-340A]ddd dd-mm-yyyy";
+    var ST = {
+      titulo: { b: 1, sz: 16, color: "FFFFFF", fill: K.tinta, indent: 1 },
+      sub: { i: 1, sz: 10, color: "55554F", fill: K.suave, indent: 1 },
+      cab: { b: 1, color: K.tinta, fill: K.amarillo, borde: "cabecera", h: "center", wrap: 1 },
+      seccion: { b: 1, sz: 12, color: K.tinta, borde: "seccion" },
+      total: { b: 1, fill: K.suave2, borde: "total" },
+      granTotal: { b: 1, color: "FFFFFF", fill: K.tinta, borde: "total" },
+      nota: { i: 1, sz: 9, color: K.gris, indent: 1 }
     };
-    var resumenLibro = [["Libro", "Color", "Libros comprados", "Compras", "Pago confirmado", "Pendientes de pago", "Enviados", "Entregados", "Recaudado"]];
-    Object.keys(porLibro).sort(function (a, b) { return porLibro[b].total.libros - porLibro[a].total.libros || a.localeCompare(b, "es"); }).forEach(function (t) {
-      var L = porLibro[t], cs = Object.keys(L.colores).sort();
-      if (cs.length === 1) { resumenLibro.push(filaR(t, cs[0] === "—" ? "" : cs[0], L.total)); return; }
-      cs.forEach(function (c) { resumenLibro.push(filaR(t, c === "—" ? "" : c, L.colores[c])); });
-      resumenLibro.push(filaR(t, "Total del libro", L.total, true));
+    function S() { return Object.assign.apply(null, [{}].concat([].slice.call(arguments))); }
+    // Celda de tabla: bordes finos, franjas alternadas y texto gris en las compras anuladas
+    function td(fila, extra) {
+      var e = { borde: "fina" };
+      if (fila.banda) e.fill = K.banda;
+      if (fila.anulada) e.color = K.apagado;
+      return S(e, extra);
+    }
+    function chip(c) { return { b: 1, h: "center", fill: c.fill, color: c.color, borde: "fina" }; }
+    function celdaColor(nombre, fila) {
+      var t = tono(nombre);
+      return t ? { v: nombre, s: { b: 1, h: "center", fill: t[0], color: t[1], borde: "fina" } } : { v: nombre || "", s: td(fila, { h: "center" }) };
+    }
+    function cabecera(cols) { // [texto, etapa (para pintar el encabezado de su color)]
+      return { alto: 30, c: cols.map(function (h) { return { v: h[0], s: h[1] ? S(ST.cab, { fill: h[1].fill, color: h[1].color }) : ST.cab }; }) };
+    }
+    function lineas(t, ancho) { return String(t || "").split("\n").reduce(function (s, l) { return s + Math.max(1, Math.ceil(l.length / ancho)); }, 0); }
+    function alto(n) { return Math.max(20, n * 15 + 6); }
+    function inicio(titulo, texto) { // filas 1 a 3: título, subtítulo y un espacio
+      return [{ alto: 34, c: [{ v: titulo, s: ST.titulo }] }, { alto: 22, c: [{ v: texto, s: ST.sub }] }, { alto: 8, c: [] }];
+    }
+
+    // 1. Pedidos
+    var filasP = inicio("Pedidos de libros · Biblioteca del Barrio",
+      pie + " · " + nLibros(tot.libros) + ": " + num(tot.pagados) + " pagados y " + num(tot.pend) + " pendientes de pago");
+    filasP.push(cabecera([["N°"], ["Fecha"], ["Nombre"], ["Contacto"], ["Libro"], ["Color"], ["Cantidad"], ["Estado\nde pago"], ["Entrega"], ["Código"]]));
+    lista.forEach(function (p, i) {
+      var e = etapa(p), E = ETAPAS[e], fila = { banda: i % 2 === 1, anulada: e === "anu" };
+      var contacto = [p.telefono, p.correo].filter(function (v) { return v; }).join("\n");
+      filasP.push({ alto: alto(Math.max(lineas(contacto, 36), lineas(p.libro, 40), lineas(p.nombre, 26))), c: [
+        { v: numero[p.codigo] || "", s: td(fila, { h: "center", color: K.gris }) },
+        { v: serialExcel(p.creado), s: td(fila, { h: "center", fmt: FECHA_HORA }) },
+        { v: p.nombre || "", s: td(fila, { b: 1, wrap: 1 }) },
+        { v: contacto, s: td(fila, { wrap: 1 }) },
+        { v: p.libro || "", s: td(fila, { wrap: 1 }) },
+        celdaColor(p.color, fila),
+        { v: cant(p), s: td(fila, { b: 1, h: "center", fmt: MIL }) },
+        { v: E.pago, s: chip(e === "pend" || e === "anu" ? E : PAGADO) },
+        { v: E.entrega, s: e === "pend" ? chip(ESPERA) : e === "anu" ? td(fila, { h: "center" }) : chip(E) },
+        { v: p.codigo || "", s: td(fila, { h: "center", font: "Consolas", sz: 10, color: K.gris }) }
+      ]});
     });
-    resumenLibro.push(filaR("TOTAL", "", total, true));
+    var t = function (v, extra) { return { v: v, s: S(ST.total, extra) }; };
+    filasP.push({ alto: 24, c: [t(""), t(""), t("TOTAL", { indent: 1 }),
+      t(plural(tot.compras, "compra", "compras") + (tot.anu ? " (sin " + plural(tot.anu, "anulada", "anuladas") + ")" : "")),
+      t(""), t(""), t(tot.libros, { h: "center", fmt: MIL }),
+      t(num(tot.pagados) + " pagados", { h: "center", color: "00632F" }), t(num(tot.ent) + " entregados", { h: "center", color: "00632F" }), t("")] });
 
-    // Compras (detalle completo)
-    var compras = [["Fecha y hora", "Código", "Libro", "Color", "Formato", "Cantidad de libros", "Valor c/u", "Total", "Nombre", "Correo", "Teléfono", "Comuna", "Estado", "Pago confirmado", "Enviado", "Entregado", "Residencia / hogar", "Notas internas"]]
-      .concat(lista.map(function (p) {
-        var n = cant(p);
-        return [dt(p.creado), p.codigo, p.libro, p.color || "", p.formato || "", mil(n), mil(p.valor), mil((p.valor || 0) * n), p.nombre, p.correo, p.telefono, p.comuna || "",
-          p.estado, dt(p.pago), dt(p.envio), dt(p.entrega), p.residencia || "", p.notas || ""];
-      }));
+    // 2. Resumen
+    var filasR = inicio("Resumen de la campaña", pie), combR = ["A1:H1", "A2:H2"];
+    function seccion(texto) {
+      var c = [{ v: texto, s: ST.seccion }];
+      for (var i = 1; i < 8; i++) c.push({ v: "", s: ST.seccion });
+      filasR.push({ alto: 26, c: c });
+    }
+    function kpi(etiqueta, valor, color, nota, fmt) {
+      filasR.push({ alto: 24, c: [
+        { v: etiqueta, s: { b: 1, borde: "fina", indent: 1 } }, { v: "", s: { borde: "fina" } },
+        { v: valor, s: S({ b: 1, sz: 12, h: "center", borde: "fina", fmt: fmt || MIL }, color ? { fill: color.fill, color: color.color } : {}) },
+        { v: nota || "", s: ST.nota }
+      ]});
+      var r = filasR.length;
+      combR.push("A" + r + ":B" + r, "D" + r + ":H" + r);
+    }
+    seccion("En números");
+    kpi("Compras", tot.compras, null, "Sin contar las anuladas");
+    kpi("Libros comprados", tot.libros, { fill: K.amarillo, color: K.tinta }, "Todos los libros de esas compras");
+    kpi("Libros con pago confirmado", tot.pagados, PAGADO, "Comprado + enviado + entregado");
+    kpi("Pendientes de pago", tot.pend, ETAPAS.pend, "Falta confirmar el pago");
+    kpi("Pagados, por enviar", tot.porEnv, ETAPAS.porEnv, "Ya pagados, todavía sin enviar");
+    kpi("Enviados", tot.env, ETAPAS.env, "En camino");
+    kpi("Entregados", tot.ent, ETAPAS.ent, "Ya llegaron a su destino");
+    kpi("Compras anuladas", tot.anu, ETAPAS.anu, "No se suman en ningún total");
+    if (!dias) kpi("Avance de la meta", tot.pagados / META, { fill: "00A651", color: "FFFFFF" }, num(tot.pagados) + " de " + num(META) + " libros con pago confirmado", "0.0%");
+    if (conValor) kpi("Recaudado", tot.plata, PAGADO, "Libros con pago confirmado × valor de cada libro", PESOS);
+    filasR.push({ alto: 12, c: [] });
+    seccion("Libros por título y color");
+    filasR.push(cabecera([["Libro"], ["Color"], ["Compras"], ["Libros"], ["Pendientes de pago", ETAPAS.pend], ["Por enviar", ETAPAS.porEnv], ["Enviados", ETAPAS.env], ["Entregados", ETAPAS.ent]]));
+    var porLibro = {};
+    lista.forEach(function (p) {
+      var L = porLibro[p.libro || "(sin título)"] || (porLibro[p.libro || "(sin título)"] = { total: cuenta(), colores: {} });
+      var k = p.color || "";
+      sumar(L.total, p); sumar(L.colores[k] || (L.colores[k] = cuenta()), p);
+    });
+    // tipo: "" fila de un libro/color, "libro" total del libro, "total" total general
+    function filaLibro(libro, color, r, tipo, i) {
+      var fila = { banda: i % 2 === 1 }, base = tipo === "total" ? ST.granTotal : tipo === "libro" ? ST.total : td(fila, {});
+      var n = function (v, et, negrita) {
+        var e = S(base, { h: "center", fmt: CERO });
+        if (negrita) e.b = 1;
+        if (!tipo && et && v > 0) { e.fill = et.fill; e.color = et.color; e.b = 1; }
+        return { v: v, s: e };
+      };
+      return { alto: alto(lineas(libro, 34)), c: [
+        { v: libro, s: S(base, { wrap: 1 }) },
+        tipo || !color ? { v: color || "", s: S(base, { h: "center" }) } : celdaColor(color, fila),
+        n(r.compras), n(r.libros, null, true), n(r.pend, ETAPAS.pend), n(r.porEnv, ETAPAS.porEnv), n(r.env, ETAPAS.env), n(r.ent, ETAPAS.ent)
+      ]};
+    }
+    var iL = 0;
+    Object.keys(porLibro).sort(function (a, b) { return porLibro[b].total.libros - porLibro[a].total.libros || a.localeCompare(b, "es"); }).forEach(function (titulo) {
+      var L = porLibro[titulo];
+      if (!L.total.compras) return; // solo compras anuladas
+      var cs = Object.keys(L.colores).filter(function (c) { return L.colores[c].compras; }).sort(function (a, b) { return a.localeCompare(b, "es"); });
+      if (cs.length === 1) { filasR.push(filaLibro(titulo, cs[0], L.total, "", iL++)); return; }
+      cs.forEach(function (c) { filasR.push(filaLibro(titulo, c, L.colores[c], "", iL++)); });
+      filasR.push(filaLibro(titulo, "Total del libro", L.total, "libro"));
+    });
+    filasR.push(filaLibro("TOTAL", "", tot, "total"));
 
-    // Resumen por día
-    var dias_ = {}, tot = cuenta();
-    activas.forEach(function (p) { var k = partes(p.creado).dia; sumar(dias_[k] || (dias_[k] = cuenta()), p); sumar(tot, p); });
-    var resumenDia = [["Día", "Compras", "Libros comprados", "Pago confirmado", "Enviados", "Entregados", "Recaudado"]].concat(Object.keys(dias_).sort().map(function (k) {
-      var r = dias_[k], a = k.split("-");
-      return [{ v: Date.UTC(+a[0], +a[1] - 1, +a[2]) / 86400000 + 25569, s: 4 }, mil(r.compras), mil(r.libros), mil(r.conf), mil(r.env), mil(r.ent), mil(r.plata)];
+    // 3. Por día
+    var filasD = inicio("Compras por día", pie);
+    filasD.push(cabecera([["Día"], ["Compras"], ["Libros"], ["Pendientes de pago", ETAPAS.pend], ["Por enviar", ETAPAS.porEnv], ["Enviados", ETAPAS.env], ["Entregados", ETAPAS.ent], ["Anuladas", ETAPAS.anu]]));
+    var porDia = {};
+    lista.forEach(function (p) { var k = partes(p.creado).dia; sumar(porDia[k] || (porDia[k] = cuenta()), p); });
+    Object.keys(porDia).sort().forEach(function (k, i) {
+      var r = porDia[k], a = k.split("-"), fila = { banda: i % 2 === 1 };
+      var n = function (v, et, negrita) {
+        var e = td(fila, { h: "center", fmt: CERO });
+        if (negrita) e.b = 1;
+        if (et && v > 0) { e.fill = et.fill; e.color = et.color; e.b = 1; }
+        return { v: v, s: e };
+      };
+      filasD.push({ alto: 20, c: [{ v: Date.UTC(+a[0], +a[1] - 1, +a[2]) / 86400000 + 25569, s: td(fila, { fmt: DIA, indent: 1 }) },
+        n(r.compras), n(r.libros, null, true), n(r.pend, ETAPAS.pend), n(r.porEnv, ETAPAS.porEnv), n(r.env, ETAPAS.env), n(r.ent, ETAPAS.ent), n(r.anu, ETAPAS.anu)] });
+    });
+    var g = function (v) { return { v: v, s: S(ST.granTotal, { h: "center", fmt: CERO }) }; };
+    filasD.push({ alto: 24, c: [{ v: "TOTAL", s: S(ST.granTotal, { indent: 1 }) }, g(tot.compras), g(tot.libros), g(tot.pend), g(tot.porEnv), g(tot.env), g(tot.ent), g(tot.anu)] });
+
+    // 4. Detalle: todo lo guardado de cada compra (y cualquier dato extra que tengan los registros)
+    var CONOCIDOS = ["codigo", "creado", "libro", "color", "formato", "cantidad", "valor", "nombre", "correo", "telefono", "comuna",
+      "estado", "pago", "envio", "entrega", "residencia", "notas", "actualizado", "por", "terminos"];
+    var extras = [];
+    lista.forEach(function (p) { Object.keys(p).forEach(function (k) { if (CONOCIDOS.indexOf(k) < 0 && extras.indexOf(k) < 0) extras.push(k); }); });
+    var campo = function (k) { return function (p) { return p[k] == null ? "" : p[k]; }; };
+    var fechaDe = function (k) { return function (p) { return serialExcel(p[k]); }; };
+    var colsX = [
+      ["N°", 6, function (p) { return numero[p.codigo] || ""; }, { h: "center", color: K.gris }],
+      ["Fecha de\ncompra", 17, fechaDe("creado"), { h: "center", fmt: FECHA_HORA }],
+      ["Código", 17, campo("codigo"), { h: "center", font: "Consolas", sz: 10 }],
+      ["Nombre", 26, campo("nombre"), { b: 1, wrap: 1 }],
+      ["Correo", 32, campo("correo"), { wrap: 1 }],
+      ["Teléfono", 17, campo("telefono")],
+      ["Comuna", 16, campo("comuna"), { wrap: 1 }],
+      ["Libro", 36, campo("libro"), { wrap: 1 }],
+      ["Color", 12, "color"],
+      ["Formato", 13, campo("formato"), { h: "center" }],
+      ["Cantidad", 13, function (p) { return cant(p); }, { b: 1, h: "center", fmt: MIL }],
+      ["Valor c/u", 14, function (p) { return p.valor || 0; }, { fmt: PESOS }],
+      ["Total", 13, function (p) { return (p.valor || 0) * cant(p); }, { b: 1, fmt: PESOS }],
+      ["Estado", 19, "estado"],
+      ["Pago\nconfirmado", 18, fechaDe("pago"), { h: "center", fmt: FECHA_HORA }],
+      ["Enviado", 18, fechaDe("envio"), { h: "center", fmt: FECHA_HORA }],
+      ["Entregado", 18, fechaDe("entrega"), { h: "center", fmt: FECHA_HORA }],
+      ["Residencia / hogar", 26, campo("residencia"), { wrap: 1 }],
+      ["Notas internas", 40, campo("notas"), { wrap: 1 }],
+      ["Última\nactualización", 18, fechaDe("actualizado"), { h: "center", fmt: FECHA_HORA }],
+      ["Actualizado\npor", 16, campo("por")],
+      ["Términos\naceptados", 15, campo("terminos"), { h: "center" }]
+    ].concat(extras.map(function (k) {
+      return [k.charAt(0).toUpperCase() + k.slice(1), 18, function (p) {
+        var v = p[k];
+        return v == null ? "" : typeof v === "boolean" ? (v ? "Sí" : "No") : typeof v === "object" ? JSON.stringify(v) : v;
+      }, { wrap: 1 }];
     }));
-    resumenDia.push([B("Total"), BM(tot.compras), BM(tot.libros), BM(tot.conf), BM(tot.env), BM(tot.ent), BM(tot.plata)]);
+    var filasX = inicio("Detalle completo de cada compra", pie + " · Todos los datos guardados");
+    filasX.push(cabecera(colsX.map(function (c) { return [c[0]]; })));
+    lista.forEach(function (p, i) {
+      var e = etapa(p), fila = { banda: i % 2 === 1, anulada: e === "anu" };
+      var l = Math.max(lineas(p.notas, 40), lineas(p.libro, 36), lineas(p.residencia, 26), lineas(p.nombre, 26), lineas(p.correo, 32));
+      filasX.push({ alto: alto(l), c: colsX.map(function (c) {
+        if (c[2] === "color") return celdaColor(p.color, fila);
+        if (c[2] === "estado") return { v: p.estado || "", s: chip(ETAPAS[e]) };
+        return { v: c[2](p), s: td(fila, c[3] || {}) };
+      })});
+    });
 
+    var ult = 4 + lista.length, ultX = XLSX.col(colsX.length - 1);
     var blob = XLSX.libro([
-      { nombre: "Pedidos", filas: pedidos, anchos: [30, 42, 46, 10, 14] },
-      { nombre: "Resumen por libro", filas: resumenLibro, anchos: [40, 16, 17, 10, 16, 18, 11, 12, 14] },
-      { nombre: "Compras", filas: compras, anchos: [17, 16, 36, 10, 10, 12, 11, 12, 26, 30, 16, 16, 18, 17, 17, 17, 26, 30] },
-      { nombre: "Resumen por día", filas: resumenDia, anchos: [14, 10, 17, 16, 12, 12, 14] }
+      { nombre: "Pedidos", color: K.amarillo, anchos: [7, 17, 28, 36, 40, 12, 13, 14, 16, 17], filas: filasP,
+        combinar: ["A1:J1", "A2:J2"], filtro: "A4:J" + ult, fijar: { filas: 4 }, titulos: 4 },
+      { nombre: "Resumen", color: "00A651", anchos: [36, 15, 11, 11, 14, 12, 12, 12], filas: filasR, combinar: combR, vertical: true },
+      { nombre: "Por día", color: "1D5BD8", anchos: [20, 11, 11, 14, 12, 12, 12, 12], filas: filasD,
+        combinar: ["A1:H1", "A2:H2"], fijar: { filas: 4 }, titulos: 4, vertical: true },
+      { nombre: "Detalle", color: K.gris, anchos: colsX.map(function (c) { return c[1]; }), filas: filasX,
+        combinar: ["A1:" + ultX + "1", "A2:" + ultX + "2"], filtro: "A4:" + ultX + ult, fijar: { filas: 4, cols: 4 }, titulos: 4 }
     ]);
-    var hoy = diaClave(Date.now());
-    bajar(blob, "pedidos-biblioteca-" + (dias ? "ultimos-" + dias + "-dias-" : "") + hoy + ".xlsx");
-    toast("Excel descargado: " + num(lista.length) + (lista.length === 1 ? " compra · " : " compras · ") + nLibros(total.libros));
+    bajar(blob, "pedidos-biblioteca-" + (dias ? "ultimos-" + dias + "-dias-" : "") + diaClave(Date.now()) + ".xlsx");
+    toast("Excel descargado: " + plural(lista.length, "compra", "compras") + " · " + nLibros(tot.libros));
   }
   $("#xls7").addEventListener("click", function () { excel(7); });
   $("#xlsAll").addEventListener("click", function () { excel(0); });

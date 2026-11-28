@@ -51,12 +51,12 @@ Para probar, compra un libro en /biblioteca. Debe aparecer el QR y el pedido deb
   - El QR del comprador muestra el cambio en menos de un minuto.
 - **Varios libros a la vez:** marca las casillas de la izquierda y abajo elige **Marcar: …** → **Aplicar**.
 - **Meta:** solo cuentan los libros *Comprado*, *Enviado* o *Entregado*. Los *Pendiente de pago* no suman, así que nadie puede inflar la meta con compras falsas.
-- **Excel:** el botón **Excel últimos 7 días** descarga un .xlsx que se abre en la hoja *Pedidos*.
-  - *Pedidos:* una fila por compra con **Nombre, Contacto** (teléfono / correo), **Libro, Cantidad** y **Color**. No incluye las compras anuladas.
-  - *Resumen por libro:* cuántos libros se compraron de cada título y color.
-  - *Compras:* todos los datos de cada compra (código, estado, fechas, comuna, residencia y notas).
-  - *Resumen por día.*
-  - **Excel completo** descarga toda la campaña.
+- **Excel:** **Excel completo (desde el inicio)** descarga todas las compras guardadas desde la primera. **Excel últimos 7 días** descarga solo las de la última semana. El archivo trae 4 hojas con colores y filtros (las flechitas de los títulos sirven para ordenar o filtrar):
+  - *Pedidos* (se abre primero): una fila por compra con N°, fecha, **nombre, contacto** (teléfono y correo), **libro, color, cantidad**, **estado de pago** (*Pendiente*, *Pagado* o *Anulado*), **entrega** (*Esperando pago*, *Por enviar*, *Enviado* o *Entregado*) y código. Las anuladas aparecen en gris y no se suman en el total.
+  - *Resumen:* totales de la campaña, avance de la meta y libros por título y color.
+  - *Por día:* compras y libros de cada día.
+  - *Detalle:* todos los datos guardados de cada compra (código, comuna, residencia, notas y fechas de pago, envío y entrega).
+- **Los pedidos no se borran solos:** quedan guardados para siempre en el repositorio privado `ong-pedidos`, sin importar cuánto tiempo pase. Cada cambio queda además en el historial de GitHub, así que incluso una compra eliminada con el tacho de basura se puede recuperar desde ahí.
 - **QR de un pedido:** el botón **QR** de cada fila sirve para:
   - descargar la imagen del QR,
   - copiar el enlace de seguimiento,

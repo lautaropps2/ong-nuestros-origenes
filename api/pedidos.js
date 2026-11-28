@@ -18,7 +18,11 @@
 //   GET  /api/pedidos?accion=lista                   panel: todos los pedidos (requiere login de GitHub)
 //   POST /api/pedidos?accion=actualizar              panel: cambia estado, residencia o notas
 //   POST /api/pedidos?accion=eliminar                panel: elimina compras (tacho de basura)
+//
+// Las compras se guardan para siempre: nada se borra por antigüedad. Cada cambio es un commit del repositorio
+// privado, así que también queda el historial completo (incluso de lo que se elimina con el tacho de basura).
 const crypto = require("crypto");
+const zlib = require("zlib");
 
 const API = process.env.GITHUB_API || "https://api.github.com";
 const REPO = process.env.PEDIDOS_REPO || "lautaropps2/ong-pedidos";
@@ -70,8 +74,17 @@ async function leer(fresco) {
     if (r.ok) {
       const txt = await r.text();
       pedidos = txt.trim() ? JSON.parse(txt) : [];
-      if (!Array.isArray(pedidos)) pedidos = [];
-    } else if (r.status !== 404) {
+      if (!Array.isArray(pedidos)) throw new Error(`${FILE} no contiene una lista de compras`);
+    } else if (r.status === 404) {
+      // Seguro contra pérdidas: antes de tomar la lista como vacía, confirma que el archivo de verdad no existe
+      // en ese commit. Si GitHub todavía no "ve" el último guardado, es mejor fallar y reintentar que guardar
+      // encima una lista vacía.
+      if (await archivoExiste(commit)) {
+        const err = new Error(`GitHub no entregó ${FILE} del commit ${commit.slice(0, 7)}`);
+        err.status = 503;
+        throw err;
+      }
+    } else {
       const err = new Error(`GitHub ${r.status} al leer ${FILE}`);
       err.status = r.status;
       throw err;
@@ -81,17 +94,31 @@ async function leer(fresco) {
   return memo;
 }
 
+async function archivoExiste(commit) {
+  try {
+    const c = await gh(`/repos/${REPO}/git/commits/${commit}`);
+    const arbol = await gh(`/repos/${REPO}/git/trees/${c.tree.sha}`);
+    return (arbol.tree || []).some((t) => t.path === FILE);
+  } catch (e) {
+    return true; // ante la duda, nunca se asume que la lista está vacía
+  }
+}
+
 // Un pedido por línea: el historial de GitHub muestra exactamente qué cambió.
 function serializar(pedidos) {
   return "[\n" + pedidos.map((p) => JSON.stringify(p)).join(",\n") + "\n]\n";
 }
 
 // Lee, aplica el cambio y guarda en un solo commit. Si otra persona guardó al mismo tiempo, reintenta.
-async function guardar(cambiar, mensaje) {
+// Solo el tacho de basura (permiteQuitar) puede dejar menos compras de las que había.
+async function guardar(cambiar, mensaje, permiteQuitar) {
   for (let intento = 0; intento < 6; intento++) {
     const actual = await leer(true);
     const pedidos = actual.pedidos.map((p) => Object.assign({}, p));
     const resultado = cambiar(pedidos);
+    if (!permiteQuitar && pedidos.length < actual.pedidos.length) {
+      throw new Error(`Se evitó guardar ${pedidos.length} compras en vez de ${actual.pedidos.length}`);
+    }
     const contenido = serializar(pedidos);
     if (!actual.commit) {
       // Repositorio vacío: el primer archivo se crea con la API de contenidos.
@@ -207,12 +234,20 @@ async function leerCuerpo(req) {
   return b && typeof b === "object" ? b : {};
 }
 
-function responder(res, status, data, cache) {
+function responder(res, status, data, cache, req) {
+  const cuerpo = JSON.stringify(data);
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", cache || "no-store");
   res.setHeader("X-Robots-Tag", "noindex");
-  res.end(JSON.stringify(data));
+  // Con años de compras, la lista completa podría pasar el máximo de Vercel (4,5 MB por respuesta):
+  // en ese caso se envía comprimida (pesa varias veces menos) para que el panel siga mostrando todo.
+  if (req && Buffer.byteLength(cuerpo) > 3500000 && /\bgzip\b/.test(String(req.headers["accept-encoding"] || ""))) {
+    res.setHeader("Content-Encoding", "gzip");
+    res.setHeader("Vary", "Accept-Encoding");
+    return res.end(zlib.gzipSync(cuerpo));
+  }
+  res.end(cuerpo);
 }
 
 /* ---------------- quién administra ---------------- */
@@ -327,7 +362,7 @@ async function lista(req, res) {
   const login = await administrador(req);
   if (!login) return responder(res, 401, { ok: false, error: "Tu usuario de GitHub no tiene permiso para ver los pedidos." });
   const { pedidos } = await leer(true);
-  return responder(res, 200, { ok: true, usuario: login, repo: REPO, pedidos, estados: ESTADOS });
+  return responder(res, 200, { ok: true, usuario: login, repo: REPO, pedidos, estados: ESTADOS }, null, req);
 }
 
 async function actualizar(req, res) {
@@ -392,7 +427,7 @@ async function eliminar(req, res) {
         if (codigos.includes(pedidos[i].codigo)) { fuera.push(pedidos[i].codigo); pedidos.splice(i, 1); }
       }
       return fuera;
-    }, `Panel (${login}): elimina ${resumen}`);
+    }, `Panel (${login}): elimina ${resumen}`, true);
     return responder(res, 200, { ok: true, eliminados });
   } catch (e) {
     console.error("[pedidos] eliminar:", e.message, e.data || "");
