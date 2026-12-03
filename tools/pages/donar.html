@@ -22,35 +22,7 @@
       <h2 class="dn-h" id="aportar-t"><span class="dn-n" aria-hidden="true">1</span>¿Cuánto quieres aportar?</h2>
       <p class="dn-lead">Cada unidad es un niño: <b>1 libro + su cupo en el taller de verano = $24.990</b>.</p>
 
-      <fieldset class="dn-chips">
-        <legend class="sr-only">¿Para cuántos niños?</legend>
-        <label class="dn-chip"><input type="radio" name="dn-n" value="1" checked><span>1</span></label>
-        <label class="dn-chip"><input type="radio" name="dn-n" value="5"><span>5</span></label>
-        <label class="dn-chip"><input type="radio" name="dn-n" value="10"><span>10</span></label>
-        <label class="dn-chip"><input type="radio" name="dn-n" value="20"><span>20</span></label>
-        <label class="dn-chip"><input type="radio" name="dn-n" value="50"><span>50</span></label>
-        <label class="dn-chip"><input type="radio" name="dn-n" value="100"><span>100</span></label>
-        <label class="dn-chip dn-chip--otra"><input type="radio" name="dn-n" value="otra"><span>Otra cantidad</span></label>
-      </fieldset>
-      <div class="field dn-otra" id="dn-otra-box" hidden>
-        <label for="dn-otra">¿Para cuántos niños? (número entero, mínimo 1)</label>
-        <input id="dn-otra" type="number" inputmode="numeric" min="1" max="10000" step="1" placeholder="Ej.: 3">
-      </div>
-
-      <div class="dn-calc" aria-live="polite">
-        <span class="dn-calc__l">Debes depositar:</span>
-        <b class="dn-calc__v" id="dn-total">$24.990</b>
-        <span class="dn-calc__d" id="dn-detalle">1 niño × $24.990</span>
-      </div>
-
-      <label class="check dn-mayor"><input type="checkbox" id="dn-mayor"> Quiero aportar un monto mayor</label>
-      <div class="field dn-mayor__box" id="dn-mayor-box" hidden>
-        <label for="dn-mayor-monto">Monto total que vas a depositar</label>
-        <div class="dn-money"><span aria-hidden="true">$</span><input id="dn-mayor-monto" inputmode="numeric" autocomplete="off" placeholder="24.990" aria-describedby="dn-mayor-hint"></div>
-        <p class="dn-hint" id="dn-mayor-hint">Debe ser igual o mayor a $24.990. El excedente se destina al taller de verano.</p>
-      </div>
-
-      <p class="dn-fine">Los aportes inferiores a $24.990 no se asignan a esta campaña; se destinan a los fondos generales de la ONG y no son reembolsables.</p>
+      {DON_CALC}
       <a class="btn btn--ink dn-next" href="#deposito">Ver datos para depositar <svg class="arr" aria-hidden="true"><use href="#i-arr"/></svg></a>
     </div>
 
@@ -76,19 +48,7 @@
     <h2 class="dn-h" id="deposito-t"><span class="dn-n" aria-hidden="true">2</span>Deposita en la cuenta de la ONG</h2>
     <div class="dn-dep">
       <div>
-        <div class="dn-bank">
-          <p class="dn-bank__eye">Datos para transferir</p>
-          <dl>
-            <div class="dn-bank__row dn-bank__row--name"><dt class="sr-only">Nombre</dt><dd><span>ONG NUESTROS ORÍGENES</span><button class="dn-copy" type="button" data-copy="ONG NUESTROS ORÍGENES" aria-label="Copiar nombre"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button></dd></div>
-            <div class="dn-bank__row"><dt>RUT</dt><dd><span>65.088.935-5</span><button class="dn-copy" type="button" data-copy="65.088.935-5" aria-label="Copiar RUT"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button></dd></div>
-            <div class="dn-bank__row"><dt>Banco</dt><dd><span>BancoEstado</span><button class="dn-copy" type="button" data-copy="BancoEstado" aria-label="Copiar banco"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button></dd></div>
-            <div class="dn-bank__row"><dt>Tipo de cuenta</dt><dd><span>Cuenta Vista</span><button class="dn-copy" type="button" data-copy="Cuenta Vista" aria-label="Copiar tipo de cuenta"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button></dd></div>
-            <div class="dn-bank__row"><dt>N° de cuenta</dt><dd><span>38171596987</span><button class="dn-copy" type="button" data-copy="38171596987" aria-label="Copiar número de cuenta"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button></dd></div>
-            <div class="dn-bank__row dn-bank__row--monto"><dt>Monto a depositar</dt><dd><span data-monto>$24.990</span><button class="dn-copy" type="button" data-copy="24990" data-copy-monto aria-label="Copiar monto"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button></dd></div>
-          </dl>
-          <button class="btn dn-bank__all" type="button" data-copy-all><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar todos los datos</span></button>
-        </div>
-        <a class="btn btn--wa dn-wa" href="{WA}?text=Hola%2C%20tengo%20una%20duda%20sobre%20la%20campa%C3%B1a%20de%20verano%20(donaci%C3%B3n%20de%20libros%20y%20taller)." target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#wa"/></svg>Dudas o consultas</a>
+        {DON_BANCO}
       </div>
       <ol class="dn-tips">
         <li><b>Transfiere</b> desde tu banco o app el monto indicado a la cuenta de la ONG.</li>
@@ -103,36 +63,7 @@
 <section class="sec dn-sec" id="informar" aria-labelledby="informar-t">
   <div class="wrap dn-narrow">
     <h2 class="dn-h" id="informar-t"><span class="dn-n" aria-hidden="true">3</span>Ya deposité: informar mi donación</h2>
-    <form class="form dn-form" id="dn-form" novalidate>
-      <div class="dn-form__grid">
-        <div class="field"><label for="f-nombre">Nombre completo *</label><input id="f-nombre" name="nombre" autocomplete="name" maxlength="100" required></div>
-        <div class="field"><label for="f-email">Email *</label><input id="f-email" name="email" type="email" autocomplete="email" maxlength="120" required></div>
-        <div class="field"><label for="f-tel">Teléfono <small>(opcional)</small></label><input id="f-tel" name="telefono" type="tel" autocomplete="tel" placeholder="+56 9 ..." maxlength="30"></div>
-        <div class="field"><label for="f-cant">Cantidad de niños / libros *</label><input id="f-cant" name="cantidad" type="number" inputmode="numeric" min="1" max="10000" step="1" value="1" required></div>
-        <div class="field"><label for="f-monto">Monto depositado *</label><div class="dn-money"><span aria-hidden="true">$</span><input id="f-monto" name="monto" inputmode="numeric" autocomplete="off" placeholder="24.990" required></div></div>
-        <div class="field"><label for="f-fecha">Fecha de la transferencia *</label><input id="f-fecha" name="fecha" type="date" required></div>
-      </div>
-      <p class="dn-esperado" id="dn-esperado" aria-live="polite"></p>
-
-      <div class="dn-file" id="dn-drop">
-        <input class="sr-only" type="file" id="f-file" accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf">
-        <label class="btn btn--ink" for="f-file"><svg aria-hidden="true"><use href="#i-upload"/></svg>Subir comprobante de pago</label>
-        <p class="dn-file__hint">JPG, PNG o PDF · máximo 5 MB</p>
-        <div class="dn-prev" id="dn-prev" hidden></div>
-      </div>
-
-      <div class="dn-alert" id="dn-menor" hidden>
-        <p id="dn-menor-t"></p>
-        <p>Los aportes inferiores a $24.990 no se asignan a esta campaña; se destinan a los fondos generales de la ONG y no son reembolsables.</p>
-        <label class="check"><input type="checkbox" id="f-menor"> Entiendo y quiero enviar mi donación igual</label>
-      </div>
-
-      <div class="check dn-tyc"><input type="checkbox" id="f-terminos" required><p><label for="f-terminos">Acepto los</label> <a href="terminos-donacion.html" data-tyc>términos y condiciones</a></p></div>
-      <div class="hp" aria-hidden="true"><label for="f-web">No llenar</label><input id="f-web" name="web" tabindex="-1" autocomplete="off"></div>
-      <p class="form__msg" role="status" aria-live="polite"></p>
-      <button class="btn dn-send" type="submit">Enviar donación</button>
-    </form>
-    <div class="dn-done" id="dn-done" hidden tabindex="-1"></div>
+    {DON_FORM}
     <noscript><p class="dn-fine">Activa JavaScript para informar tu donación, o escríbenos por WhatsApp al +56 9 2617 5941.</p></noscript>
   </div>
 </section>
@@ -158,16 +89,4 @@
   </div>
 </section>
 
-<!-- ============ TÉRMINOS Y CONDICIONES (ventana) ============ -->
-<div class="modal dn-modal" id="dn-tyc" role="dialog" aria-modal="true" aria-labelledby="dn-tyc-t" hidden>
-  <div class="modal__box">
-    <button class="ibtn modal__x" type="button" data-close aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
-    <p class="eyebrow">Campaña de verano</p>
-    <h2 id="dn-tyc-t">Términos y condiciones</h2>
-    {TERMINOS_DON}
-    <div class="dn-modal__acts">
-      <button class="btn btn--ink" type="button" data-tyc-ok>Acepto los términos</button>
-      <a class="more" href="terminos-donacion.html" target="_blank" rel="noopener">Abrir en otra pestaña <svg aria-hidden="true"><use href="#i-arr"/></svg></a>
-    </div>
-  </div>
-</div>
+{DON_TYC}

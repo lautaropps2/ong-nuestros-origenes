@@ -4,10 +4,11 @@ Uso:  python tools/build.py
 El header, el footer y los íconos se escriben una sola vez aquí.
 """
 import pathlib
+import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "tools" / "pages"
-V = "20261203b"  # cache-buster: súbelo en cada publicación
+V = "20261203c"  # cache-buster: súbelo en cada publicación
 
 WA = "https://wa.me/56926175941"
 IG = "https://www.instagram.com/nuestrosorigenesong/"
@@ -182,7 +183,7 @@ def layout(key, fname, title, desc, body):
 <script>document.documentElement.classList.add("js")</script>
 {JSONLD if key == "inicio" else ""}
 {f'<script defer src="assets/vendor/qrcode.js"></script>{chr(10)}<script defer src="assets/qr-ong.js?v={V}"></script>' if key in QR_PAGES else ""}
-<script defer src="assets/main.js?v={V}"></script>{f'{chr(10)}<script defer src="assets/donar.js?v={V}"></script>' if key == "donar" else ""}
+<script defer src="assets/main.js?v={V}"></script>{f'{chr(10)}<script defer src="assets/donar.js?v={V}"></script>' if key in ("donar", "biblioteca") else ""}
 </head>
 <body data-page="{key}">
 {SPRITE}
@@ -282,11 +283,21 @@ def layout(key, fname, title, desc, body):
 
 
 TERMINOS_DON = (SRC / "_terminos-donacion.inc").read_text(encoding="utf-8")
+# Piezas de la Campaña de verano que comparten donar.html y la ventana «Donar» de biblioteca.html (una sola fuente).
+DON_PIEZAS = {"{DON_" + k.upper() + "}": (SRC / f"_donar-{k}.inc").read_text(encoding="utf-8") for k in ("calc", "banco", "form", "tyc")}
+
+
+def con_sangria(texto, sangria):
+    """Pega un trozo de HTML respetando la sangría del lugar donde va."""
+    lineas = texto.rstrip("\n").split("\n")
+    return "\n".join([lineas[0]] + [(sangria + l) if l else l for l in lineas[1:]])
 
 
 def main():
     for key, fname, title, desc in PAGES:
         body = (SRC / fname).read_text(encoding="utf-8")
+        for marca, pieza in DON_PIEZAS.items():
+            body = re.sub(r"^([ \t]*)" + re.escape(marca), lambda m: m.group(1) + con_sangria(pieza, m.group(1)), body, flags=re.M)
         body = body.replace("{TERMINOS_DON}", TERMINOS_DON)  # términos de la Campaña de verano (una sola fuente)
         body = body.replace("{WA}", WA).replace("{MAPS}", MAPS).replace("{MAIL}", MAIL).replace("{IG}", IG)
         (ROOT / fname).write_text(layout(key, fname, title, desc, body), encoding="utf-8")

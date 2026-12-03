@@ -556,7 +556,7 @@
         .catch(function(){ return FALLBACK; });
     }
     // Libros de la Biblioteca del Barrio (data/biblioteca.json): se muestran en el catálogo,
-    // pero no van al carrito: «Donar» lleva a la campaña de verano (donar.html).
+    // pero no van al carrito: «Donar» abre la ventana de donación de ese libro en biblioteca.html.
     function loadBooks(){
       if(!window.fetch || !$("#products")) return Promise.resolve([]);
       return fetch("data/biblioteca.json", {cache:"no-store"})
@@ -566,7 +566,7 @@
             var slug = slugify(x.titulo) || "libro";
             return { id:"libro-" + slug, cat:"libros", name:String(x.titulo), book:true,
                      desc:[x.autor, x.detalle].filter(Boolean).join(" · "),
-                     price:Math.max(0, parseInt(x.precio, 10) || 0), img:mediaPath(x.portada), tapas:tapasDe(x), href:"donar.html" };
+                     price:Math.max(0, parseInt(x.precio, 10) || 0), img:mediaPath(x.portada), tapas:tapasDe(x), href:"biblioteca.html?libro=" + slug };
           });
         })
         .catch(function(){ return []; });
@@ -802,11 +802,13 @@
 
     function nLibros(n){ return num(n) + (n === 1 ? " libro" : " libros"); }
 
-    /* Catálogo (biblioteca.html). Los libros ya no se compran aquí: «Donar» lleva a la campaña de verano (donar.html). */
+    /* Catálogo (biblioteca.html). «Donar» abre encima la ventana de la campaña de verano (#dn-buy, assets/donar.js)
+       con el libro y sus colores. Si esa ventana no está, el enlace lleva a donar.html. */
+    function slug(s){ return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
     function initLibros(d){
       var libros = d.libros;
       if(!libros.length){ lista.innerHTML = '<li class="bazar-empty">Pronto agregaremos nuevos libros. Escríbenos por WhatsApp para consultar.</li>'; return; }
-      lista.innerHTML = libros.map(function(l){
+      lista.innerHTML = libros.map(function(l, i){
         var tags = l.colores.map(function(c){ return '<span><i class="sw" style="--sw:' + swatch(c) + '"></i>' + esc(c) + '</span>'; })
           .concat(l.formatos.map(function(f){ return '<span>' + esc(f) + '</span>'; })).join("");
         return '<li class="book">' +
@@ -817,9 +819,48 @@
           '<p class="book__d">' + esc(l.descripcion) + '</p>' +
           (tags ? '<div class="book__tags">' + tags + '</div>' : '') +
           '<div class="book__f"><span class="price price--soft">' + money(DONACION) + ' por niño</span>' +
-          '<a class="add" href="donar.html" aria-label="Donar para regalar «' + esc(l.titulo) + '» y el taller de verano">Donar</a></div></div></li>';
+          '<a class="add" href="donar.html" data-donar="' + i + '" aria-haspopup="dialog" aria-label="Donar para regalar «' + esc(l.titulo) + '» y el taller de verano">Donar</a></div></div></li>';
       }).join("");
       initPilas(lista);
+
+      var cover = $("#dnb-cover"), colores = $("#dnb-colores"), actual = -1;
+      function abrir(i, trigger){
+        var l = libros[i];
+        if(!l || !window.dnDonar || !cover || !colores) return false;
+        var nuevo = actual !== i;
+        if(nuevo){
+          actual = i;
+          $("#dnb-t").textContent = l.titulo;
+          $("#dnb-by").textContent = [l.autor, l.detalle].filter(Boolean).join(" · ");
+          cover.innerHTML = l.tapas.length > 1 ? pilaHTML(l.tapas, l.titulo)
+            : l.portada ? '<img src="' + esc(l.portada) + '" alt="Portada de ' + esc(l.titulo) + '">' : '';
+          cover.hidden = !cover.innerHTML;
+          $$("[data-pila]", cover).forEach(function(st){ st.setAttribute("data-fija", ""); });
+          // Colores: si el libro tiene uno solo, queda elegido; si tiene varios, la persona elige.
+          colores.hidden = !l.colores.length;
+          colores.classList.remove("is-err");
+          $(".opts__list", colores).innerHTML = l.colores.map(function(c){
+            return '<label class="opt"><input type="radio" name="dn-color" value="' + esc(c) + '"' + (l.colores.length === 1 ? " checked" : "") + '>' +
+              '<span><i class="sw" style="--sw:' + swatch(c) + '"></i>' + esc(c) + '</span></label>';
+          }).join("");
+        }
+        return window.dnDonar.abrir(l.titulo, nuevo, trigger);
+      }
+      lista.addEventListener("click", function(e){
+        var b = e.target.closest("[data-donar]");
+        if(b && abrir(+b.getAttribute("data-donar"), b)) e.preventDefault();
+      });
+      // Al elegir un color, esa tapa pasa adelante
+      if(colores) colores.addEventListener("change", function(e){
+        if(e.target.name !== "dn-color") return;
+        var st = $("[data-pila]", cover); if(st) pilaColor(st, e.target.value);
+      });
+      // Desde el Bazar: biblioteca.html?libro=<titulo-en-minusculas> abre directo la ventana de ese libro
+      var pedido = new URLSearchParams(location.search).get("libro");
+      if(pedido){
+        var idx = -1; libros.forEach(function(l, k){ if(idx < 0 && slug(l.titulo) === pedido) idx = k; });
+        if(idx >= 0) setTimeout(function(){ abrir(idx, $('[data-donar="' + idx + '"]', lista)); }, 250);
+      }
     }
 
     /* Seguimiento (seguimiento.html?c=NAV-XXXX-XXXX) */

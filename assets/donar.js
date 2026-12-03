@@ -1,5 +1,5 @@
 /* =========================================================
-   Campaña de verano · donaciones (donar.html)
+   Campaña de verano · donaciones (donar.html y ventana «Donar» de biblioteca.html)
    Habla con api/donaciones.js. Sin códigos QR.
    ========================================================= */
 (function(){
@@ -271,6 +271,13 @@
   function validar(){
     var nombre = form.nombre.value.trim(), email = form.email.value.trim(), tel = form.telefono.value.trim();
     var cant = Number(fCant.value), monto = entero(fMonto.value);
+    var colores = $$('input[name="dn-color"]');
+    if(colores.length && !colorElegido()){
+      var fsColor = $("#dnb-colores"); if(fsColor) fsColor.classList.add("is-err");
+      aviso("Elige el color del libro (arriba, en el paso 1).");
+      colores[0].focus();
+      return false;
+    }
     if(nombre.length < 3 || !/\s/.test(nombre)) return aviso("Escribe tu nombre completo (nombre y apellido).", form.nombre);
     if(!EMAIL.test(email)) return aviso("Revisa tu email: lo usaremos para avisarte el estado de tu donación.", form.email);
     if(tel && tel.replace(/\D/g, "").length < 8) return aviso("Revisa tu teléfono o déjalo en blanco.", form.telefono);
@@ -300,7 +307,7 @@
         ocupado(true, "Registrando tu donación…");
         return api("registrar", {
           nombre: form.nombre.value.trim(), email: form.email.value.trim(), telefono: form.telefono.value.trim(),
-          cantidad: cant, monto: monto, fechaTransferencia: fFecha.value, aceptaMenor: fMenor.checked,
+          libro: libroActual, color: colorElegido(), cantidad: cant, monto: monto, fechaTransferencia: fFecha.value, aceptaMenor: fMenor.checked,
           terminos: fTerm.checked, comprobante: sub, web: form.web.value, t: Date.now() - inicio
         });
       })
@@ -325,6 +332,11 @@
     guardado("dn-ultima", j.numero);
     var done = $("#dn-done");
     var exc = j.monto - j.montoEsperado;
+    var enVentana = !!(buy && !buy.hidden);
+    if(enVentana) buyHecha = true;
+    // En la Biblioteca no hay sección de consulta: el botón lleva a donar.html con el número ya escrito.
+    var consulta = qForm ? '<a class="btn btn--ink" href="#consulta" data-ver="' + esc(j.numero) + '">Consultar estado</a>'
+      : '<a class="btn btn--ink" href="donar.html?n=' + encodeURIComponent(j.numero) + '#consulta">Consultar estado</a>';
     done.innerHTML =
       '<div class="done__ok">' + icon("i-check") + '</div>' +
       '<h2>¡Gracias! Registramos tu donación</h2>' +
@@ -333,13 +345,15 @@
       '<p class="dn-guarda">Guarda este número para consultar el estado de tu donación.</p>' +
       '<p class="dn-done__st">Estado: <span class="dn-badge" data-e="' + esc(j.estado) + '">' + esc(j.estado) + '</span></p>' +
       '<ul class="dn-done__sum">' +
+        (j.libro ? '<li><span>Libro</span><b>' + esc(j.libro + (j.color ? " · " + j.color : "")) + '</b></li>' : '') +
         '<li><span>Niños / libros</span><b>' + esc(miles(j.cantidad)) + '</b></li>' +
         '<li><span>Monto declarado</span><b>' + pesos(j.monto) + '</b></li>' +
         (exc > 0 ? '<li><span>Extra para el taller de verano</span><b>' + pesos(exc) + '</b></li>' : '') +
       '</ul>' +
       '<p>Revisaremos el depósito en la cuenta de la ONG y te escribiremos a <b>' + esc(email) + '</b> cuando cambie el estado.</p>' +
-      '<div class="dn-done__acts"><a class="btn btn--ink" href="#consulta" data-ver="' + esc(j.numero) + '">Consultar estado</a>' +
-      '<button class="btn btn--ghost" type="button" data-otra>Registrar otra donación</button></div>';
+      '<div class="dn-done__acts">' + consulta +
+      '<button class="btn btn--ghost" type="button" data-otra>Registrar otra donación</button>' +
+      (enVentana ? '<button class="btn btn--ghost" type="button" data-close>Cerrar</button>' : '') + '</div>';
     form.hidden = true;
     done.hidden = false;
     done.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -360,15 +374,74 @@
     if(e.target.closest("[data-ver]")) setTimeout(function(){ consultar(); }, 50);
   });
 
+  /* ---------- ventanas: mantener el foco adentro con Tab ---------- */
+  function atrapar(cont, e){
+    var f = $$('a[href],button:not([disabled]),input:not([type="hidden"]),select,textarea,[tabindex]:not([tabindex="-1"])', cont).filter(function(x){ return x.offsetParent !== null; });
+    if(!f.length) return;
+    if(e.shiftKey && document.activeElement === f[0]){ e.preventDefault(); f[f.length - 1].focus(); }
+    else if(!e.shiftKey && document.activeElement === f[f.length - 1]){ e.preventDefault(); f[0].focus(); }
+  }
+  function soltarPagina(){ if(!$(".modal:not([hidden])")) document.body.classList.remove("lock"); }
+
+  /* ---------- ventana «Donar» de la Biblioteca (biblioteca.html) ---------- */
+  // assets/main.js pone el libro y sus colores (radios name="dn-color") y llama a window.dnDonar.abrir().
+  // Si se cierra sin enviar y se vuelve a abrir el mismo libro, lo escrito se conserva.
+  var buy = $("#dn-buy"), libroActual = "", buyFoco = null, buyHecha = false;
+  function colorElegido(){ var r = $('input[name="dn-color"]:checked'); return r ? r.value : ""; }
+  function reiniciar(){
+    form.reset(); quitarArchivo(); ocupado(false); aviso("");
+    delete fCant.dataset.tocado; delete fMonto.dataset.tocado;
+    fFecha.value = hoyISO(); inicio = Date.now();
+    var d = $("#dn-done"); d.hidden = true; d.innerHTML = "";
+    form.hidden = false;
+    radios.forEach(function(r){ r.checked = r.value === "1"; });
+    if(otra) otra.value = "";
+    if(mayor) mayor.checked = false;
+    if(mayorMonto) mayorMonto.value = "";
+    pintar();
+  }
+  function abrirDonar(libro, nuevo, trigger){
+    if(!buy || !form) return false;
+    if(nuevo || buyHecha || libro !== libroActual){ reiniciar(); buyHecha = false; buy.scrollTop = 0; }
+    libroActual = String(libro || "");
+    buyFoco = trigger || document.activeElement;
+    buy.hidden = false; document.body.classList.add("lock");
+    setTimeout(function(){
+      var f = $('input[name="dn-color"]:checked', buy) || $('input[name="dn-color"]', buy) || $('input[name="dn-n"]:checked', buy);
+      if(f) f.focus({ preventScroll: true });
+    }, 30);
+    return true;
+  }
+  function cerrarDonar(){
+    if(!buy || buy.hidden) return;
+    buy.hidden = true; soltarPagina();
+    if(buyFoco && buyFoco.focus) buyFoco.focus();
+  }
+  if(buy){
+    buy.addEventListener("click", function(e){ if(e.target === buy || e.target.closest("[data-close]")) cerrarDonar(); });
+    buy.addEventListener("change", function(e){
+      if(e.target.name !== "dn-color") return;
+      var fs = $("#dnb-colores"); if(fs) fs.classList.remove("is-err");
+      if(msg && /color/.test(msg.textContent)) aviso("");
+    });
+    // Va antes que el de los términos: si esa ventana está abierta, Escape solo cierra los términos.
+    document.addEventListener("keydown", function(e){
+      if(buy.hidden || (tyc && !tyc.hidden)) return;
+      if(e.key === "Escape") cerrarDonar();
+      else if(e.key === "Tab") atrapar(buy, e);
+    });
+    window.dnDonar = { abrir: abrirDonar, cerrar: cerrarDonar };
+  }
+
   /* ---------- términos y condiciones (ventana) ---------- */
-  var modal = $("#dn-tyc"), ultimoFoco = null;
+  var tyc = $("#dn-tyc"), modal = tyc, ultimoFoco = null;
   function abrirTyc(){
     ultimoFoco = document.activeElement;
     modal.hidden = false; document.body.classList.add("lock");
     $(".modal__x", modal).focus();
   }
   function cerrarTyc(){
-    modal.hidden = true; document.body.classList.remove("lock");
+    modal.hidden = true; soltarPagina();
     if(ultimoFoco && ultimoFoco.focus) ultimoFoco.focus();
   }
   if(modal){
@@ -383,12 +456,7 @@
     document.addEventListener("keydown", function(e){
       if(modal.hidden) return;
       if(e.key === "Escape") cerrarTyc();
-      if(e.key === "Tab"){
-        var f = $$('a[href],button:not([disabled]),input,[tabindex]:not([tabindex="-1"])', modal).filter(function(x){ return x.offsetParent !== null; });
-        if(!f.length) return;
-        if(e.shiftKey && document.activeElement === f[0]){ e.preventDefault(); f[f.length - 1].focus(); }
-        else if(!e.shiftKey && document.activeElement === f[f.length - 1]){ e.preventDefault(); f[0].focus(); }
-      }
+      if(e.key === "Tab") atrapar(modal, e);
     });
   }
 
@@ -435,6 +503,7 @@
           '<p>Si crees que es un error, escríbenos por WhatsApp con tu número de donación.</p></div>'
         : '<ol class="dn-line">' + pasos + '</ol>') +
       '<ul class="dn-done__sum">' +
+        (j.libro ? '<li><span>Libro</span><b>' + esc(j.libro + (j.color ? " · " + j.color : "")) + '</b></li>' : '') +
         '<li><span>Niños / libros</span><b>' + esc(miles(j.cantidad)) + '</b></li>' +
         '<li><span>Monto declarado</span><b>' + pesos(j.monto) + '</b></li>' +
         '<li><span>Registrada el</span><b>' + esc(fechaLarga(j.creado)) + '</b></li>' +
@@ -445,7 +514,7 @@
   }
 
   /* ---------- portada (recuadro reemplazable en data/donacion.json) ---------- */
-  fetch("data/donacion.json", { cache: "no-cache" }).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+  if($("#dn-cover")) fetch("data/donacion.json", { cache: "no-cache" }).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
     var src = d && d.portada ? String(d.portada).replace(/^\/+/, "") : "";
     var cover = $("#dn-cover");
     if(!src || !cover || !/^(assets\/|https:\/\/)/.test(src)) return;

@@ -99,3 +99,39 @@
     </div>
   </div>
 </section>
+
+<!-- ============ VENTANA «DONAR» (campaña de verano · assets/donar.js → api/donaciones.js) ============
+     Se abre encima de la página con el botón «Donar» de cada libro (assets/main.js la llena con el libro y sus colores).
+     Las piezas {DON_…} son las mismas de donar.html (tools/pages/_donar-*.inc). Sin códigos QR. -->
+<div class="modal dn-buy" id="dn-buy" role="dialog" aria-modal="true" aria-labelledby="dnb-t" hidden>
+  <div class="modal__box">
+    <button class="ibtn modal__x" type="button" data-close aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+    <div class="buy__book">
+      <div class="buy__cover" id="dnb-cover" hidden></div>
+      <div>
+        <p class="eyebrow">Campaña de verano · Donación</p>
+        <h2 id="dnb-t">Regala un libro</h2>
+        <p class="buy__by" id="dnb-by"></p>
+        <p class="dn-buy__precio"><b>$24.990 por niño</b> · 1 libro + su cupo en el taller de verano</p>
+      </div>
+    </div>
+
+    <section class="dn-buy__paso" id="aportar" aria-labelledby="dnb-1">
+      <h3 class="dn-h" id="dnb-1"><span class="dn-n" aria-hidden="true">1</span>Elige color y cantidad</h3>
+      <fieldset class="opts" id="dnb-colores" hidden><legend>Color del libro</legend><div class="opts__list"></div></fieldset>
+      <p class="dn-buy__l">¿Para cuántos niños?</p>
+      {DON_CALC}
+    </section>
+
+    <section class="dn-buy__paso" aria-labelledby="dnb-2">
+      <h3 class="dn-h" id="dnb-2"><span class="dn-n" aria-hidden="true">2</span>Deposita en la cuenta de la ONG</h3>
+      {DON_BANCO}
+    </section>
+
+    <section class="dn-buy__paso" aria-labelledby="dnb-3">
+      <h3 class="dn-h" id="dnb-3"><span class="dn-n" aria-hidden="true">3</span>Ya deposité: informar mi donación</h3>
+      {DON_FORM}
+    </section>
+  </div>
+</div>
+{DON_TYC}

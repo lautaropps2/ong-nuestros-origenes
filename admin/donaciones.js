@@ -83,12 +83,21 @@
   }
   $("#refresh").addEventListener("click", function(){ cargar(); });
 
+  // «Libro · Color» para agrupar el pedido a la editorial (las donaciones hechas desde /donar no traen libro).
+  function libroDe(d){ return d.libro ? d.libro + (d.color ? " · " + d.color : "") : "Sin libro elegido"; }
+  function desglose(obj){
+    return Object.keys(obj).sort(function(a, b){ return obj[b] - obj[a] || (a < b ? -1 : 1); }).map(function(k){ return [k, obj[k]]; });
+  }
+
   function totales(){
-    var t = { recaudado: 0, libros: 0, porPedir: 0, porPedirN: 0, comprados: 0, entregados: 0, pend: 0, pendMonto: 0, rech: 0 };
+    var t = { recaudado: 0, libros: 0, porPedir: 0, porPedirN: 0, pedirPor: {}, comprados: 0, entregados: 0, pend: 0, pendMonto: 0, rech: 0 };
     st.lista.forEach(function(d){
       var libros = +d.libros || 0;
       if(VALIDAS.indexOf(d.estado) >= 0){ t.recaudado += +d.monto || 0; t.libros += libros; }
-      if(d.estado === "Verificada"){ t.porPedir += libros; t.porPedirN++; }
+      if(d.estado === "Verificada"){
+        t.porPedir += libros; t.porPedirN++;
+        if(libros){ var k = libroDe(d); t.pedirPor[k] = (t.pedirPor[k] || 0) + libros; }
+      }
       if(d.estado === "Libro comprado" || d.estado === "Entregado a los niños") t.comprados += libros;
       if(d.estado === "Entregado a los niños") t.entregados += libros;
       if(d.estado === "Pendiente de verificación"){ t.pend++; t.pendMonto += +d.monto || 0; }
@@ -104,7 +113,8 @@
       '<div class="tile tile--big"><span>Total recaudado (verificado)</span><b>' + pesos(t.recaudado) + '</b><small>Suma de donaciones verificadas</small></div>' +
       '<div class="tile" style="--c:var(--blue)"><span>Libros financiados</span><b>' + miles(t.libros) + '</b><small>1 libro + taller por cada $24.990</small></div>' +
       '<div class="tile tile--pedir' + (t.porPedir >= PEDIDO_MIN ? " ok" : "") + '"><span>Libros pendientes de pedir</span><b>' + miles(t.porPedir) + '</b><small>' +
-        (t.porPedir >= PEDIDO_MIN ? '<em>Listo para el pedido semanal (10 o más).</em>' : t.porPedir ? 'Faltan ' + miles(faltan) + ' para un pedido de 10.' : 'Aparecen al marcar donaciones «Verificada».') + '</small></div>' +
+        (t.porPedir >= PEDIDO_MIN ? '<em>Listo para el pedido semanal (10 o más).</em>' : t.porPedir ? 'Faltan ' + miles(faltan) + ' para un pedido de 10.' : 'Aparecen al marcar donaciones «Verificada».') + '</small>' +
+        (t.porPedir ? '<ul class="desg">' + desglose(t.pedirPor).map(function(x){ return '<li><span>' + esc(x[0]) + '</span><b>' + miles(x[1]) + '</b></li>'; }).join("") + '</ul>' : '') + '</div>' +
       '<div class="tile" style="--c:#E8A400"><span>Por verificar</span><b>' + miles(t.pend) + '</b><small>' + pesos(t.pendMonto) + ' declarados</small></div>' +
       '<div class="tile" style="--c:var(--violet)"><span>Libros comprados</span><b>' + miles(t.comprados) + '</b><small>' + miles(t.entregados) + ' entregados a los niños</small></div>' +
       '<div class="tile" style="--c:var(--red)"><span>Rechazadas</span><b>' + miles(t.rech) + '</b><small>No suman en los totales</small></div>';
@@ -113,7 +123,7 @@
     var vis = st.lista.filter(function(d){
       if(st.fe && d.estado !== st.fe) return false;
       if(!q) return true;
-      return [d.numero, d.nombre, d.email, d.telefono].join(" ").toLowerCase().indexOf(q) >= 0;
+      return [d.numero, d.nombre, d.email, d.telefono, d.libro, d.color].join(" ").toLowerCase().indexOf(q) >= 0;
     });
     $("#rows").innerHTML = vis.map(fila).join("");
     $("#empty").hidden = vis.length > 0;
@@ -129,7 +139,8 @@
       '<td class="ck"><input type="checkbox" data-sel' + (st.sel.has(d.numero) ? " checked" : "") + ' aria-label="Seleccionar ' + esc(d.numero) + '"></td>' +
       '<td data-l="N° y fecha"><span class="code">' + esc(d.numero) + '</span><span class="sub">' + esc(fechaHora(d.creado)) + '</span></td>' +
       '<td data-l="Donante"><b>' + esc(d.nombre) + '</b><span class="sub"><a href="mailto:' + esc(d.email) + '">' + esc(d.email) + '</a></span>' + (d.telefono ? '<span class="sub">' + esc(d.telefono) + '</span>' : '') + '</td>' +
-      '<td data-l="Niños / libros"><b class="cant">' + miles(d.cantidad) + (d.cantidad === 1 ? " niño" : " niños") + '</b>' +
+      '<td data-l="Libro y cantidad">' + (d.libro ? '<span class="libro">' + esc(d.libro) + (d.color ? ' <i class="color">' + esc(d.color) + '</i>' : '') + '</span>' : '<span class="sub">Sin libro elegido (desde /donar)</span>') +
+        '<b class="cant">' + miles(d.cantidad) + (d.cantidad === 1 ? " niño" : " niños") + '</b>' +
         '<span class="sub' + (d.libros < d.cantidad ? " warn" : "") + '">' + miles(d.libros) + (d.libros === 1 ? " libro financiado" : " libros financiados") + '</span></td>' +
       '<td data-l="Monto"><span class="money">' + pesos(d.monto) + '</span><span class="sub">esperado ' + pesos(d.montoEsperado) + '</span>' +
         (exc < 0 ? '<span class="sub warn">' + pesos(-exc) + ' menos de lo esperado</span>' : exc > 0 ? '<span class="sub plus">+' + pesos(exc) + ' para el taller</span>' : '') + '</td>' +
@@ -339,6 +350,8 @@
         { header: "Nombre", key: "nombre", width: 26 },
         { header: "Email", key: "email", width: 30 },
         { header: "Teléfono", key: "telefono", width: 16 },
+        { header: "Libro", key: "libro", width: 30 },
+        { header: "Color", key: "color", width: 12 },
         { header: "Cantidad de niños", key: "cantidad", width: 13 },
         { header: "Monto esperado", key: "esperado", width: 15, style: { numFmt: '"$"#,##0' } },
         { header: "Monto declarado", key: "monto", width: 16, style: { numFmt: '"$"#,##0' } },
@@ -355,7 +368,8 @@
         c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF050506" } };
         c.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
       });
-      ws.autoFilter = { from: "A1", to: "M1" };
+      ws.autoFilter = { from: "A1", to: "O1" };
+      var COL_MINI = 14; // columna «Miniatura» (O), contando desde 0
 
       var hechas = 0;
       function paso(i){
@@ -363,7 +377,7 @@
         var d = filas[i], c = d.comprobante || {}, esPdf = c.ext === "pdf";
         var r = ws.addRow({
           numero: d.numero, creado: fechaExcel(d.creado), nombre: d.nombre, email: d.email, telefono: d.telefono || "",
-          cantidad: d.cantidad, esperado: d.montoEsperado, monto: d.monto, fechaT: diaExcel(d.fechaTransferencia),
+          libro: d.libro || "(sin elegir, desde /donar)", color: d.color || "", cantidad: d.cantidad, esperado: d.montoEsperado, monto: d.monto, fechaT: diaExcel(d.fechaTransferencia),
           estado: d.estado, motivo: d.estado === "Rechazada" ? d.motivo || "" : "",
           link: { text: esPdf ? "Ver PDF en el panel" : "Ver en el panel", hyperlink: base + d.numero },
           mini: esPdf ? "PDF (abrir con el link)" : ""
@@ -374,7 +388,8 @@
         var col = COLOR[d.estado];
         if(col){ var e = r.getCell("estado"); e.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF" + col[0] } }; e.font = { bold: true, color: { argb: "FF" + col[1] } }; }
         if(d.monto < d.montoEsperado) r.getCell("monto").font = { bold: true, color: { argb: "FFE3120B" } };
-        if(i % 2) ["numero", "creado", "nombre", "email", "telefono", "cantidad", "esperado", "monto", "fechaT", "motivo", "link", "mini"].forEach(function(k){ var cc = r.getCell(k); if(!cc.fill) cc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF7F6F2" } }; });
+        if(!d.libro) r.getCell("libro").font = { italic: true, color: { argb: "FF8A887F" } };
+        if(i % 2) ["numero", "creado", "nombre", "email", "telefono", "libro", "color", "cantidad", "esperado", "monto", "fechaT", "motivo", "link", "mini"].forEach(function(k){ var cc = r.getCell(k); if(!cc.fill) cc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF7F6F2" } }; });
         r.eachCell({ includeEmpty: true }, function(cc){ cc.border = { bottom: { style: "thin", color: { argb: "FFDEDCD5" } } }; });
         var altoTexto = Math.max(24, 15 * Math.ceil(String(r.getCell("motivo").value || "").length / 34) + 8);
         if(esPdf || !c.partes || !c.partes.length){ r.height = altoTexto; return paso(i + 1); }
@@ -385,7 +400,7 @@
           if(ancho > 180){ ancho = 180; alto = Math.round(m.h * ancho / m.w); }
           r.height = Math.max(altoTexto, (alto + 10) * 0.75); // puntos
           var id = wb.addImage({ base64: m.base64, extension: "jpeg" });
-          ws.addImage(id, { tl: { col: 12.05, row: r.number - 1 + 0.06 }, ext: { width: ancho, height: alto }, editAs: "oneCell" });
+          ws.addImage(id, { tl: { col: COL_MINI + 0.05, row: r.number - 1 + 0.06 }, ext: { width: ancho, height: alto }, editAs: "oneCell" });
         }, function(){ r.height = 24; r.getCell("mini").value = "(no se pudo abrir)"; }).then(function(){ return paso(i + 1); });
       }
       return paso(0).then(function(){
@@ -401,6 +416,31 @@
         ].forEach(function(x){ var r = rs.addRow([x[0], x[1]]); r.getCell(1).font = { bold: true }; if(x[2]) r.getCell(2).numFmt = x[2]; });
         rs.addRow([]);
         rs.addRow(["Precio por niño (1 libro + taller de verano)", PRECIO]).getCell(2).numFmt = '"$"#,##0';
+
+        // Libros por título y color: sirve para hacer el pedido a la editorial (solo donaciones válidas).
+        var porLibro = {};
+        filas.forEach(function(d){
+          if(VALIDAS.indexOf(d.estado) < 0 || !(+d.libros)) return;
+          var k = libroDe(d), x = porLibro[k] || (porLibro[k] = { libro: d.libro || "(sin elegir, desde /donar)", color: d.color || "", fin: 0, pedir: 0, comprados: 0, entregados: 0 });
+          var n = +d.libros || 0;
+          x.fin += n;
+          if(d.estado === "Verificada") x.pedir += n;
+          if(d.estado === "Libro comprado" || d.estado === "Entregado a los niños") x.comprados += n;
+          if(d.estado === "Entregado a los niños") x.entregados += n;
+        });
+        rs.addRow([]);
+        rs.addRow(["Libros por título y color"]).font = { bold: true, size: 13 };
+        rs.getColumn(3).width = 14; rs.getColumn(4).width = 14; rs.getColumn(5).width = 14; rs.getColumn(6).width = 14;
+        var th = rs.addRow(["Libro", "Color", "Financiados", "Por pedir", "Comprados", "Entregados"]);
+        th.eachCell(function(c){ c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF050506" } }; c.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; });
+        var claves = Object.keys(porLibro).sort(function(a, b){ return porLibro[b].fin - porLibro[a].fin || (a < b ? -1 : 1); });
+        if(!claves.length) rs.addRow(["Aún no hay donaciones verificadas."]).font = { italic: true, color: { argb: "FF8A887F" } };
+        claves.forEach(function(k){
+          var x = porLibro[k], r = rs.addRow([x.libro, x.color, x.fin, x.pedir, x.comprados, x.entregados]);
+          r.getCell(1).alignment = { wrapText: true, vertical: "middle" };
+          if(x.pedir) r.getCell(4).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF6C2" } };
+          r.getCell(4).font = { bold: true };
+        });
         return wb.xlsx.writeBuffer();
       });
     }).then(function(buf){

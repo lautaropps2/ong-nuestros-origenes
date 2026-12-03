@@ -992,3 +992,26 @@ a.add{display:inline-flex;align-items:center;text-decoration:none}
 .dn-band p{color:rgba(255,255,255,.8);max-width:58ch}
 @media (min-width:900px){.dn-band{grid-template-columns:1fr auto}}
 @media (prefers-reduced-motion:reduce){.dn-spin{animation-duration:2s}}
+
+/* ventana «Donar» de la Biblioteca: el mismo flujo de donar.html, encima de la página */
+.dn-buy .modal__box{width:min(760px,100%);padding:clamp(20px,3.6vw,40px)}
+.dn-buy__precio{margin-top:.45rem;font-size:.9375rem;color:var(--muted)}
+.dn-buy__precio b{color:var(--text);font-family:var(--display);font-weight:600}
+.dn-buy__paso{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin-top:1.6rem;padding-top:1.6rem;border-top:1px solid var(--line)}
+.dn-buy .dn-form{grid-template-columns:minmax(0,1fr)}
+.dn-buy .dn-h{font-size:clamp(19px,2.3vw,24px);margin:0}
+.dn-buy .dn-n{width:36px;height:36px;font-size:1.0625rem}
+.dn-buy__l{font-family:var(--display);font-weight:500;font-size:.9375rem;margin-bottom:-.4rem}
+.dn-buy .dn-calc__v{font-size:clamp(34px,5vw,48px)}
+.dn-buy .dn-bank{padding:clamp(18px,3vw,30px);padding-top:calc(clamp(18px,3vw,30px) + 6px)}
+.dn-buy .dn-wa{margin-top:.7rem}
+.dn-buy .dn-form{padding:clamp(16px,3vw,28px);border-radius:var(--r)}
+.dn-buy .dn-done{padding:clamp(20px,3.4vw,36px)}
+.dn-buy .opts.is-err legend{color:var(--red)}
+.dn-buy .opts.is-err .opt span{border-color:var(--red)}
+@media (max-width:520px){
+  .dn-buy.modal{padding:0;place-items:start stretch}
+  .dn-buy .modal__box{border-radius:0;min-height:100%}
+  .dn-buy .buy__book{grid-template-columns:84px 1fr;gap:.9rem}
+  .dn-buy .buy__cover{width:84px;height:104px}
+}

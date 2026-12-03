@@ -1,10 +1,15 @@
 # Campaña de verano: donaciones
 
-La página **nuestrosorigenes.cl/donar** recibe donaciones para la campaña *Regala un libro y el taller de verano a los niños de la residencia*. Cada $24.990 es un niño: 1 libro y su cupo en el taller de verano. No es una venta.
+Se puede donar de dos formas, con el mismo formulario:
+
+- En **nuestrosorigenes.cl/biblioteca**: el botón **Donar** de cada libro abre una ventana encima de la página con ese libro. Ahí se elige el **color** (si el libro tiene varios) y la **cantidad**, y salen los datos de la cuenta y el formulario. El Bazar lleva a esa misma ventana.
+- En **nuestrosorigenes.cl/donar**: la página completa de la campaña, sin elegir libro.
+
+Ambas reciben donaciones para la campaña *Regala un libro y el taller de verano a los niños de la residencia*. Cada $24.990 es un niño: 1 libro y su cupo en el taller de verano. No es una venta.
 
 Así funciona para quien dona:
 
-1. Elige cuántos niños quiere apoyar y ve cuánto debe depositar.
+1. Elige el libro y su color (en la Biblioteca), cuántos niños quiere apoyar y ve cuánto debe depositar.
 2. Deposita en la cuenta de la ONG (BancoEstado, Cuenta Vista).
 3. Llena el formulario y sube el comprobante (JPG, PNG o PDF, hasta 5 MB).
 4. Recibe un número, por ejemplo `NO-2026-000001`.
@@ -43,7 +48,7 @@ Arriba se ven seis números:
 
 - **Total recaudado (verificado):** suma de las donaciones *Verificada*, *Libro comprado* y *Entregado a los niños*.
 - **Libros financiados:** niños cubiertos por esas donaciones. Cada $24.990 completos es un libro.
-- **Libros pendientes de pedir:** libros de donaciones *Verificada* que todavía no se le piden a la editorial. Cuando llega a 10 o más, el cuadro se pone verde y dice *Listo para el pedido semanal*.
+- **Libros pendientes de pedir:** libros de donaciones *Verificada* que todavía no se le piden a la editorial. Cuando llega a 10 o más, el cuadro se pone verde y dice *Listo para el pedido semanal*. Debajo dice cuántos son de cada libro y color, para hacer el pedido a la editorial. Las donaciones hechas en /donar aparecen como *Sin libro elegido*.
 - **Por verificar:** donaciones nuevas que falta revisar, con el monto declarado.
 - **Libros comprados:** con cuántos ya se entregaron a los niños.
 - **Rechazadas:** no suman en los totales.
@@ -86,8 +91,8 @@ Si alguien deposita menos de cantidad × $24.990, el formulario le avisa antes d
 
 **Descargar Excel** baja todas las donaciones guardadas desde la primera. El archivo trae dos hojas:
 
-- *Donaciones:* una fila por donación, con colores por estado, filtros en los títulos y la **miniatura del comprobante dentro de la fila**. Los PDF aparecen como enlace **Ver PDF en el panel**, que pide la contraseña antes de abrirse.
-- *Resumen:* total recaudado, libros financiados, por pedir, comprados y entregados, donaciones por verificar y rechazadas.
+- *Donaciones:* una fila por donación, con el **libro y el color** elegidos, colores por estado, filtros en los títulos y la **miniatura del comprobante dentro de la fila**. Los PDF aparecen como enlace **Ver PDF en el panel**, que pide la contraseña antes de abrirse.
+- *Resumen:* total recaudado, libros financiados, por pedir, comprados y entregados, donaciones por verificar y rechazadas. Abajo, la tabla **Libros por título y color** dice cuántos libros de cada uno hay financiados, por pedir, comprados y entregados.
 
 Las horas salen en hora de Chile.
 

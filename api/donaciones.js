@@ -297,6 +297,9 @@ async function registrar(req, res) {
   const cantidad = Number(b.cantidad);
   const monto = Number(b.monto);
   const fecha = limpiar(b.fechaTransferencia, 10);
+  // Libro y color elegidos en la ventana «Donar» de /biblioteca (vacíos si se donó desde /donar).
+  const libro = limpiar(b.libro, 120);
+  const color = limpiar(b.color, 40);
 
   if (nombre.length < 3 || !/\s/.test(nombre)) return responder(res, 400, { ok: false, campo: "nombre", error: "Escribe tu nombre completo (nombre y apellido)." });
   if (!EMAIL.test(email)) return responder(res, 400, { ok: false, campo: "email", error: "Revisa tu email." });
@@ -353,7 +356,7 @@ async function registrar(req, res) {
       const ext = TIPOS[tipo];
       const rutas = partes.map((p, i) => `${CARPETA}/${numero}.${ext}` + (i ? `.parte${i + 1}` : ""));
       lista.push({
-        numero, creado, nombre, email, telefono, cantidad,
+        numero, creado, nombre, email, telefono, libro, color, cantidad,
         montoEsperado: esperado, monto, libros: librosDe(cantidad, monto),
         fechaTransferencia: fecha,
         estado: ESTADOS[0], motivo: "",
@@ -363,7 +366,7 @@ async function registrar(req, res) {
       });
       return { resultado: numero, archivos: partes.map((p, i) => ({ path: rutas[i], sha: String(p.id) })) };
     }, `Donación ${cantidad} niño${cantidad === 1 ? "" : "s"} · ${pesos(monto)}`);
-    return responder(res, 200, { ok: true, numero, estado: ESTADOS[0], cantidad, monto, montoEsperado: esperado, libros: librosDe(cantidad, monto) });
+    return responder(res, 200, { ok: true, numero, estado: ESTADOS[0], libro, color, cantidad, monto, montoEsperado: esperado, libros: librosDe(cantidad, monto) });
   } catch (e) {
     if (e.publico) return responder(res, e.status || 409, { ok: false, error: e.message });
     console.error("[donaciones] registrar:", e.message, e.data || "");
@@ -391,6 +394,7 @@ async function consultar(req, res) {
   if (!d || !iguales(d.email, email)) return responder(res, 404, { ok: false, error: "No encontramos una donación con ese número y ese email." });
   return responder(res, 200, {
     ok: true, numero: d.numero, estado: d.estado, motivo: d.estado === "Rechazada" ? d.motivo || "" : "",
+    libro: d.libro || "", color: d.color || "",
     cantidad: d.cantidad, libros: d.libros, monto: d.monto, creado: d.creado, fechas: d.fechas || {},
   });
 }
