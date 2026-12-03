@@ -7,7 +7,7 @@ import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "tools" / "pages"
-V = "20261120a"  # cache-buster: súbelo en cada publicación
+V = "20261203a"  # cache-buster: súbelo en cada publicación
 
 WA = "https://wa.me/56926175941"
 IG = "https://www.instagram.com/nuestrosorigenesong/"
@@ -32,6 +32,10 @@ PAGES = [
      "Regala un libro esta Navidad: 5.183 libros para niñas, niños y adolescentes en residencias de Chile. Compra en la Biblioteca del Barrio y sigue tu libro con código QR."),
     ("seguimiento", "seguimiento.html", "Seguimiento de tu libro · Navidad 2026 · ONG Nuestros Orígenes",
      "Sigue con tu código QR el libro que regalaste en la Campaña Solidaria Navidad 2026: comprado, enviado y entregado en la residencia."),
+    ("donar", "donar.html", "Regala un libro y el taller de verano · Campaña de verano · ONG Nuestros Orígenes",
+     "Dona $24.990 y regala un libro y el taller de verano a un niño de la residencia. Deposita en la cuenta de ONG Nuestros Orígenes y consulta el estado de tu donación."),
+    ("terminos-donacion", "terminos-donacion.html", "Términos y condiciones · Campaña de verano · ONG Nuestros Orígenes",
+     "Términos y condiciones de las donaciones de la Campaña de verano de ONG Nuestros Orígenes: aporte voluntario, destino de los fondos y datos personales."),
     ("bazar", "bazar.html", "Bazar Dign@ y Emporio · ONG Nuestros Orígenes",
      "Ropa y accesorios reciclados, emporio, vivero urbano y artesanía. Con tu compra apoyas a personas en situación de calle."),
     ("contacto", "contacto.html", "Contacto · ONG Nuestros Orígenes",
@@ -43,7 +47,7 @@ NAV = [
     ("noticias", "noticias.html", "Noticias", []),
     ("galeria", "galeria.html", "Galería", []),
     ("apoyanos", "apoyanos.html", "Apóyanos", []),
-    ("biblioteca", "biblioteca.html", "Biblioteca", []),
+    ("biblioteca", "biblioteca.html", "Biblioteca", [("biblioteca.html", "Biblioteca del Barrio"), ("donar.html", "Campaña de verano: dona un libro")]),
     ("bazar", "bazar.html", "Bazar", []),
     ("contacto", "contacto.html", "Contacto", []),
 ]
@@ -85,6 +89,8 @@ SPRITE = """<svg width="0" height="0" style="position:absolute" aria-hidden="tru
 <symbol id="i-gift" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 10h20v5H4zM6 15h16v9H6zM14 10v14"/><path d="M14 10c-2-4-7-5-7-2s5 2 7 2zm0 0c2-4 7-5 7-2s-5 2-7 2z"/></symbol>
 <symbol id="i-clock" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="14" cy="14" r="10"/><path d="M14 8v6l4 2.5"/></symbol>
 <symbol id="i-star" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M14 3.5l3.2 6.6 7.3 1-5.3 5.1 1.3 7.2L14 20l-6.5 3.4 1.3-7.2-5.3-5.1 7.3-1z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
 <symbol id="i-heart" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M14 24S3 17.5 3 10a5.5 5.5 0 0 1 11-1.5A5.5 5.5 0 0 1 25 10c0 7.5-11 14-11 14z"/></symbol>
 </defs></svg>"""
 
@@ -176,7 +182,7 @@ def layout(key, fname, title, desc, body):
 <script>document.documentElement.classList.add("js")</script>
 {JSONLD if key == "inicio" else ""}
 {f'<script defer src="assets/vendor/qrcode.js"></script>{chr(10)}<script defer src="assets/qr-ong.js?v={V}"></script>' if key in QR_PAGES else ""}
-<script defer src="assets/main.js?v={V}"></script>
+<script defer src="assets/main.js?v={V}"></script>{f'{chr(10)}<script defer src="assets/donar.js?v={V}"></script>' if key == "donar" else ""}
 </head>
 <body data-page="{key}">
 {SPRITE}
@@ -247,6 +253,7 @@ def layout(key, fname, title, desc, body):
           <li><a href="galeria.html">Galería</a></li>
           <li><a href="apoyanos.html">Apóyanos</a></li>
           <li><a href="biblioteca.html">Biblioteca del Barrio</a></li>
+          <li><a href="donar.html">Campaña de verano: dona un libro</a></li>
           <li><a href="bazar.html">Bazar Dign@ y Emporio</a></li>
           <li><a href="contacto.html">Contacto</a></li>
         </ul>
@@ -274,9 +281,13 @@ def layout(key, fname, title, desc, body):
 """
 
 
+TERMINOS_DON = (SRC / "_terminos-donacion.inc").read_text(encoding="utf-8")
+
+
 def main():
     for key, fname, title, desc in PAGES:
         body = (SRC / fname).read_text(encoding="utf-8")
+        body = body.replace("{TERMINOS_DON}", TERMINOS_DON)  # términos de la Campaña de verano (una sola fuente)
         body = body.replace("{WA}", WA).replace("{MAPS}", MAPS).replace("{MAIL}", MAIL).replace("{IG}", IG)
         (ROOT / fname).write_text(layout(key, fname, title, desc, body), encoding="utf-8")
         print("ok", fname)

@@ -6,6 +6,8 @@ El estado de cada compra se cambia en el panel: **nuestrosorigenes.cl/admin** �
 
 Los pedidos se guardan en un repositorio **privado** de GitHub (`ong-pedidos`), no en el sitio público. Ahí quedan el nombre, el correo y el teléfono de cada comprador.
 
+Las donaciones de la campaña de verano (/donar) tienen su propio panel y su propia guía: [DONACIONES.md](DONACIONES.md).
+
 ## Conectar (una sola vez, unos 5 minutos)
 
 Mientras esto no esté hecho, el botón "Comprar" envía el pedido por WhatsApp, sin código QR.

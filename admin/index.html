@@ -33,11 +33,18 @@
       }
     });
   </script>
-  <!-- Acceso a los pedidos de la Biblioteca del Barrio (QR y estado de cada libro) -->
-  <a href="/admin/pedidos" id="pedidos-link"
-     style="position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:999px;background:#F7D417;color:#0A0A0A;font:600 15px/1.2 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;text-decoration:none;box-shadow:0 10px 26px -10px rgba(0,0,0,.55),0 0 0 2px #0A0A0A">
-    <svg width="20" height="20" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="17" y="4" width="7" height="7" rx="1"/><rect x="4" y="17" width="7" height="7" rx="1"/><path d="M17 17h3v3h-3zM21 21h3v3h-3z"/></svg>
-    Pedidos de libros
-  </a>
+  <!-- Accesos a los paneles privados: pedidos de la Biblioteca del Barrio y donaciones de la campaña de verano -->
+  <div id="paneles-links" style="position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;max-width:calc(100vw - 36px)">
+    <a href="/admin/donaciones" id="donaciones-link"
+       style="display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:999px;background:#00A651;color:#fff;font:600 15px/1.2 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;text-decoration:none;box-shadow:0 10px 26px -10px rgba(0,0,0,.55),0 0 0 2px #0A0A0A">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.3-9.2C1.4 8.4 3.6 5 7 5c2 0 3.3 1.1 5 3 1.7-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg>
+      Donaciones
+    </a>
+    <a href="/admin/pedidos" id="pedidos-link"
+       style="display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:999px;background:#F7D417;color:#0A0A0A;font:600 15px/1.2 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;text-decoration:none;box-shadow:0 10px 26px -10px rgba(0,0,0,.55),0 0 0 2px #0A0A0A">
+      <svg width="20" height="20" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="17" y="4" width="7" height="7" rx="1"/><rect x="4" y="17" width="7" height="7" rx="1"/><path d="M17 17h3v3h-3zM21 21h3v3h-3z"/></svg>
+      Pedidos de libros
+    </a>
+  </div>
 </body>
 </html>
