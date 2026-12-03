@@ -1,5 +1,7 @@
 # Biblioteca del Barrio: pedidos, QR y seguimiento
 
+> **Desde el 3 de diciembre de 2026 los libros ya no se compran en /biblioteca.** El botón de cada libro dice **Donar** y lleva a la campaña de verano (**/donar**, guía en [DONACIONES.md](DONACIONES.md)). Esta guía sigue sirviendo para las compras anteriores: su seguimiento con QR y el panel **Pedidos de libros** funcionan igual.
+
 Cada compra en **nuestrosorigenes.cl/biblioteca** recibe un código (por ejemplo `NAV-7K3M-Q9PX`) y **un solo código QR**, aunque sea de 1 o de 100 libros. El comprador elige la cantidad que quiera (hasta 5.000 libros por compra). Al escanearlo con el celular se abre la página de seguimiento: **Comprado → Enviado → Entregado en el hogar**.
 
 El estado de cada compra se cambia en el panel: **nuestrosorigenes.cl/admin** → botón amarillo **Pedidos de libros** (abajo a la derecha), o directo en **nuestrosorigenes.cl/admin/pedidos**.

@@ -7,7 +7,7 @@ import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "tools" / "pages"
-V = "20261203a"  # cache-buster: súbelo en cada publicación
+V = "20261203b"  # cache-buster: súbelo en cada publicación
 
 WA = "https://wa.me/56926175941"
 IG = "https://www.instagram.com/nuestrosorigenesong/"
@@ -29,7 +29,7 @@ PAGES = [
     ("apoyanos", "apoyanos.html", "Apóyanos · ONG Nuestros Orígenes",
      "Colabora con aportes, auspicios o donaciones para el comedor abierto, salud mental, regularización migratoria y más en Rancagua."),
     ("biblioteca", "biblioteca.html", "Biblioteca del Barrio · Campaña Navidad 2026 · ONG Nuestros Orígenes",
-     "Regala un libro esta Navidad: 5.183 libros para niñas, niños y adolescentes en residencias de Chile. Compra en la Biblioteca del Barrio y sigue tu libro con código QR."),
+     "Regala un libro esta Navidad: 5.183 libros para niñas, niños y adolescentes en residencias de Chile. Dona un libro y el taller de verano a los niños de la residencia."),
     ("seguimiento", "seguimiento.html", "Seguimiento de tu libro · Navidad 2026 · ONG Nuestros Orígenes",
      "Sigue con tu código QR el libro que regalaste en la Campaña Solidaria Navidad 2026: comprado, enviado y entregado en la residencia."),
     ("donar", "donar.html", "Regala un libro y el taller de verano · Campaña de verano · ONG Nuestros Orígenes",
@@ -140,7 +140,7 @@ JSONLD = """<script type="application/ld+json">
 </script>"""
 
 
-QR_PAGES = ("biblioteca", "seguimiento")  # páginas que dibujan códigos QR
+QR_PAGES = ("seguimiento",)  # páginas que dibujan códigos QR (compras anteriores de la Biblioteca)
 NO_SITEMAP = ("seguimiento",)              # se abre desde el QR de cada libro
 
 

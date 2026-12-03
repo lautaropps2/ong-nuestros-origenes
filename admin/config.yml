@@ -124,7 +124,7 @@ collections:
   # ---------------------------------------------------------------- BIBLIOTECA
   - name: "biblioteca"
     label: "Biblioteca"
-    description: "Libros, meta y forma de pago de la Campaña Navidad 2026. Las compras (un QR por compra), su estado (Comprado, Enviado, Entregado) y el Excel están en el botón amarillo «Pedidos de libros», abajo a la derecha."
+    description: "Libros y meta de la Biblioteca del Barrio. El botón «Donar» de cada libro lleva a la campaña de verano (/donar); las donaciones se revisan en el botón verde «Donaciones». Las compras anteriores con QR siguen en el botón amarillo «Pedidos de libros»."
     files:
       - name: "catalogo"
         label: "Libros, meta y forma de pago"
@@ -141,7 +141,7 @@ collections:
           - label: "Forma de pago"
             name: "pago"
             widget: "object"
-            hint: "Se muestra al comprador justo después de comprar y en el correo de confirmación."
+            hint: "Ya no se muestra en el sitio: los libros ya no se compran en /biblioteca, se donan en /donar. Se conserva por las compras anteriores."
             fields:
               - { label: "Instrucciones", name: "instrucciones", widget: "text" }
               - { label: "Datos para transferencia", name: "datos_transferencia", widget: "text", required: false, hint: "Ej.: Banco, tipo de cuenta, número, RUT y correo. Déjalo vacío para coordinar por WhatsApp." }
