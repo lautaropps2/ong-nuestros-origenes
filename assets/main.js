@@ -495,6 +495,42 @@
     }
   }, "eventos");
 
+  /* ---------- Inicio: ventana grande con el afiche de la campaña ---------- */
+  // Sale una vez por visita (al cerrar la pestaña y volver, sale de nuevo).
+  // Se enciende o apaga en /admin → «Ventana del inicio» (data/aviso.json → activo).
+  safe(function(){
+    var pop = $("[data-afiche]"); if(!pop || !window.fetch) return;
+    var KEY = "afiche-visto", last = null;
+    try{ if(sessionStorage.getItem(KEY)) return; }catch(e){}
+    fetch("data/aviso.json", {cache:"no-store"})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){ if(d && d.activo === true) setTimeout(abrir, 700); })
+      .catch(function(){ /* sin datos: no se muestra */ });
+
+    function abrir(){
+      if(document.body.classList.contains("lock")) return; // hay otro menú o ventana abierta
+      last = document.activeElement;
+      pop.hidden = false;
+      document.body.classList.add("lock");
+      try{ sessionStorage.setItem(KEY, "1"); }catch(e){}
+      setTimeout(function(){ var x = $(".afiche-pop__x", pop); if(x) x.focus(); }, 40);
+    }
+    function cerrar(){
+      if(pop.hidden) return;
+      pop.hidden = true;
+      document.body.classList.remove("lock");
+      if(last && last.focus) last.focus();
+    }
+    pop.addEventListener("click", function(e){
+      if(e.target === pop || e.target.closest("[data-afiche-cerrar]")) cerrar();
+    });
+    document.addEventListener("keydown", function(e){
+      if(pop.hidden) return;
+      if(e.key === "Escape"){ cerrar(); return; }
+      trapTab(pop, e);
+    });
+  }, "afiche");
+
   /* ---------- Formulario de contacto → WhatsApp ---------- */
   safe(function(){
     var f = $("#waForm"); if(!f) return;

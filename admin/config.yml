@@ -28,6 +28,21 @@ slug:
   sanitize_replacement: "-"
 
 collections:
+  # ---------------------------------------------------------------- VENTANA DEL INICIO
+  - name: "inicio"
+    label: "Ventana del inicio"
+    description: "Ventana grande con el afiche de la Campaña de verano que aparece al abrir la página de Inicio (una vez por visita)."
+    files:
+      - name: "aviso"
+        label: "Afiche de la campaña"
+        file: "data/aviso.json"
+        fields:
+          - label: "Mostrar la ventana al abrir el Inicio"
+            name: "activo"
+            widget: "boolean"
+            default: true
+            hint: "Apágalo cuando termine la campaña y la ventana deja de salir. El afiche sigue en Noticias."
+
   # ---------------------------------------------------------------- EVENTOS
   - name: "eventos"
     label: "Eventos"

@@ -1015,3 +1015,69 @@ a.add{display:inline-flex;align-items:center;text-decoration:none}
   .dn-buy .buy__book{grid-template-columns:84px 1fr;gap:.9rem}
   .dn-buy .buy__cover{width:84px;height:104px}
 }
+
+/* ---------- Afiche de la Campaña de verano (HTML nítido: se escala como una imagen) ---------- */
+.afiche{--morado:#5B2D90;--rosa:#F0609E;container-type:inline-size;position:relative;display:grid;grid-template-rows:auto 1fr auto;aspect-ratio:3/4;width:100%;overflow:hidden;border-radius:20px;background:#FFF8E6;font-family:var(--display);color:#1B1B1F;text-align:center;isolation:isolate}
+.afiche p{margin:0;max-width:none}
+.afiche__top{position:relative;padding:13cqi 4.5cqi 4.6cqi;background:#F9D33C}
+.afiche__precio{position:absolute;top:0;right:0;z-index:1;padding:2.6cqi 4.2cqi 3.6cqi 7.4cqi;border-bottom-left-radius:60% 90%;background:#6A3AA0;color:#fff!important;font-size:5.8cqi;font-weight:700;letter-spacing:-.02em;line-height:1}
+.afiche .afiche__t{margin:0;color:var(--morado);font-size:6.7cqi;font-weight:700;line-height:1.02;letter-spacing:-.025em;text-transform:uppercase;text-wrap:balance}
+.afiche__t span{display:block}
+.afiche__sub{margin-top:2.6cqi!important;color:#1B1B1F;font-family:var(--body);font-size:3.9cqi;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.afiche__rulo{position:absolute;left:4.5cqi;top:3cqi;width:17cqi;height:auto}
+.afiche__rayos{position:absolute;right:6cqi;top:4cqi;width:7cqi;height:auto}
+.afiche__chispa{position:absolute;height:auto}
+.afiche__chispa--a{left:8cqi;top:14cqi;width:4.2cqi;fill:#fff}
+.afiche__chispa--b{left:9cqi;bottom:24cqi;width:3.6cqi;fill:#F2B705}
+.afiche__chispa--c{right:16cqi;top:12cqi;width:3.2cqi;fill:var(--rosa)}
+.afiche__avion{position:absolute;left:3.5cqi;bottom:6cqi;width:14cqi;height:auto;transform:rotate(-8deg)}
+.afiche__mid{position:relative}
+.afiche__libro{position:absolute;top:4.5cqi;left:9cqi;width:auto;height:calc(100% - 9cqi);max-height:76cqi;filter:drop-shadow(0 2.4cqi 2.6cqi rgba(70,50,0,.28))}
+.afiche__banco{position:absolute;right:4cqi;bottom:3.4cqi;z-index:1;display:grid;grid-template-columns:7.5cqi 1fr;gap:1.4cqi 1.8cqi;align-items:start;width:54cqi;padding:3cqi 3cqi 2.6cqi;border:.55cqi solid #F3D77A;border-radius:3.4cqi;background:#FFFDF6;text-align:left;box-shadow:0 2cqi 4cqi -2cqi rgba(70,50,0,.25)}
+.afiche__mano{width:7.5cqi;height:auto;margin-top:.4cqi}
+.afiche__datos{display:grid;gap:.25cqi;font-family:var(--body);font-size:2.95cqi;line-height:1.3;color:#2A2A30}
+.afiche__datos b{font-family:var(--display);font-size:3.15cqi;font-weight:700;color:#141418;text-transform:uppercase;letter-spacing:-.02em;white-space:nowrap;line-height:1.15;margin-bottom:.5cqi}
+.afiche__web{grid-column:1/-1;padding:1.3cqi 2cqi;border-radius:99px;background:#FCEBB3;font-family:var(--body);font-size:2.3cqi;line-height:1.2;white-space:nowrap;text-align:center;color:#2A2A30}
+.afiche__web b{font-weight:700;color:#141418}
+.afiche__pie{padding:3.4cqi 4cqi;background:#FBE39A;color:var(--morado);font-size:3.9cqi;font-weight:700;letter-spacing:-.015em;line-height:1.15}
+
+/* ventana grande del Inicio */
+.afiche-pop .modal__box{display:grid;gap:14px;width:min(520px,100%);padding:10px;border-radius:30px}
+.afiche-pop .afiche{width:min(100%,calc((100dvh - 190px)*.75));margin:0 auto}
+.afiche-pop__x{position:absolute;top:-8px;right:-8px;z-index:3;box-shadow:0 8px 20px -8px rgba(0,0,0,.45)}
+.afiche-pop__lado{display:grid;gap:10px;padding:0 6px 6px;text-align:center}
+.afiche-pop__eti{margin:0;font-family:var(--display);font-size:.75rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.afiche-pop__eti::before{content:"";display:inline-block;width:8px;height:8px;margin-right:.55em;border-radius:50%;background:var(--red);vertical-align:.08em;animation:ping 1.8s infinite}
+.afiche-pop__h{display:none}
+.afiche-pop__txt{display:none}
+.afiche-pop__btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.afiche-pop__btns .btn{min-height:46px;padding:.7em 1em}
+.btn--morado{background:#5B2D90;color:#fff}
+.btn--morado:hover{background:#4A2177}
+.afiche-pop__no{justify-self:center;padding:.35rem .8rem;border:0;background:none;font:inherit;font-size:.9rem;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.afiche-pop__no:hover{color:var(--text)}
+@media (min-width:900px){
+  .afiche-pop .modal__box{grid-template-columns:auto 300px;align-items:center;gap:30px;width:auto;max-width:100%;padding:14px 34px 14px 14px}
+  .afiche-pop .afiche{width:min(600px,calc((100dvh - 92px)*.75))}
+  .afiche-pop__lado{gap:14px;padding:0;text-align:left}
+  .afiche-pop__h{display:block;margin:0;font-family:var(--display);font-weight:500;font-size:clamp(26px,2.4vw,34px);line-height:1.05;letter-spacing:-.03em}
+  .afiche-pop__txt{display:block;margin:0;color:var(--muted);font-size:1rem}
+  .afiche-pop__btns{grid-template-columns:1fr;margin-top:6px}
+  .afiche-pop__no{justify-self:start;padding-left:0}
+}
+@media (max-width:420px){
+  .afiche-pop.modal{padding:10px}
+  .afiche-pop .afiche{border-radius:16px}
+}
+
+/* Noticias: campaña destacada */
+.campana-n{display:grid;gap:clamp(28px,5vw,64px);align-items:center;padding:clamp(18px,3vw,36px);border-radius:var(--r-lg);background:#FFF3C4}
+.campana-n__afiche{width:min(100%,520px);margin:0 auto;box-shadow:0 30px 60px -36px rgba(70,50,0,.55);border-radius:20px}
+.campana-n__eti{margin:0;font-family:var(--display);font-size:.8125rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#5B2D90}
+.campana-n h2{margin-top:.9rem;font-size:clamp(30px,3.6vw,48px);letter-spacing:-.03em;line-height:1.02}
+.campana-n__b > p{margin-top:1rem;max-width:52ch;color:#3A3A36}
+.campana-n__pasos{display:grid;gap:.6rem;margin:1.4rem 0 0;padding:0;list-style:none;counter-reset:paso}
+.campana-n__pasos li{position:relative;padding-left:2.4rem;counter-increment:paso}
+.campana-n__pasos li::before{content:counter(paso);position:absolute;left:0;top:-.05rem;display:grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:50%;background:#5B2D90;color:#fff;font-family:var(--display);font-size:.875rem;font-weight:700}
+.campana-n__cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:1.8rem}
+@media (min-width:960px){.campana-n{grid-template-columns:minmax(0,520px) 1fr}}

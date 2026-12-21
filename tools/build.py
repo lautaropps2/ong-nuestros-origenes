@@ -8,7 +8,7 @@ import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "tools" / "pages"
-V = "20261203c"  # cache-buster: súbelo en cada publicación
+V = "20261221a"  # cache-buster: súbelo en cada publicación
 
 WA = "https://wa.me/56926175941"
 IG = "https://www.instagram.com/nuestrosorigenesong/"
@@ -285,6 +285,8 @@ def layout(key, fname, title, desc, body):
 TERMINOS_DON = (SRC / "_terminos-donacion.inc").read_text(encoding="utf-8")
 # Piezas de la Campaña de verano que comparten donar.html y la ventana «Donar» de biblioteca.html (una sola fuente).
 DON_PIEZAS = {"{DON_" + k.upper() + "}": (SRC / f"_donar-{k}.inc").read_text(encoding="utf-8") for k in ("calc", "banco", "form", "tyc")}
+# Afiche de la campaña (ventana grande del Inicio y Noticias): {AFICHE}
+DON_PIEZAS["{AFICHE}"] = (SRC / "_afiche.inc").read_text(encoding="utf-8")
 
 
 def con_sangria(texto, sangria):

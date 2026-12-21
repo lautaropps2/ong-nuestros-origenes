@@ -127,3 +127,11 @@ node tools/biblioteca/dev_server.js
 
 1. Abre <http://127.0.0.1:8765/donar> y haz una donación de prueba. Se guarda en memoria y se borra al cerrar el programa.
 2. Abre <http://127.0.0.1:8765/admin/donaciones> y entra con la contraseña de prueba `clave-prueba`.
+
+## Afiche de la campaña (ventana del Inicio y Noticias)
+
+- Al abrir el **Inicio** sale una ventana grande con el afiche. Sale una vez por visita.
+- Para apagarla cuando termine la campaña: **/admin → Ventana del inicio** → desmarca «Mostrar la ventana al abrir el Inicio» → Publicar.
+- El afiche también está en **Noticias** (arriba de todo), con el botón «Descargar afiche» para compartirlo por WhatsApp.
+- El afiche está hecho en HTML para que se vea nítido. Sus textos están en `tools/pages/_afiche.inc`. Después de cambiarlos, corre `python tools/build.py`.
+- La imagen original del afiche, la que se descarga, está en `assets/img/campanas/afiche-dona-un-libro.webp`.
