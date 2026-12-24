@@ -130,7 +130,7 @@ node tools/biblioteca/dev_server.js
 
 ## Afiche de la campaña (ventana del Inicio y Noticias)
 
-- Al abrir el **Inicio** sale una ventana grande con el afiche. Sale una vez por visita.
+- Al abrir el **Inicio** sale una ventana grande con el afiche. Sale cada vez que alguien entra a la web o recarga la página. Si ya lo vio hace menos de 30 minutos y vuelve al Inicio desde otra página del sitio, no se repite.
 - Para apagarla cuando termine la campaña: **/admin → Ventana del inicio** → desmarca «Mostrar la ventana al abrir el Inicio» → Publicar.
 - El afiche también está en **Noticias** (arriba de todo), con el botón «Descargar afiche» para compartirlo por WhatsApp.
 - El afiche está hecho en HTML para que se vea nítido. Sus textos están en `tools/pages/_afiche.inc`. Después de cambiarlos, corre `python tools/build.py`.

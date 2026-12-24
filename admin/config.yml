@@ -31,7 +31,7 @@ collections:
   # ---------------------------------------------------------------- VENTANA DEL INICIO
   - name: "inicio"
     label: "Ventana del inicio"
-    description: "Ventana grande con el afiche de la Campaña de verano que aparece al abrir la página de Inicio (una vez por visita)."
+    description: "Ventana grande con el afiche de la Campaña de verano que aparece al abrir la página de Inicio (cada vez que alguien entra a la web)."
     files:
       - name: "aviso"
         label: "Afiche de la campaña"

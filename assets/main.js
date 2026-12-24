@@ -496,23 +496,34 @@
   }, "eventos");
 
   /* ---------- Inicio: ventana grande con el afiche de la campaña ---------- */
-  // Sale una vez por visita (al cerrar la pestaña y volver, sale de nuevo).
+  // Sale cada vez que alguien entra a la web o recarga el Inicio. Solo se omite si la persona ya lo vio hace poco
+  // y vuelve al Inicio desde otra página del sitio (menú o botón Atrás), para no interrumpirla a cada rato.
   // Se enciende o apaga en /admin → «Ventana del inicio» (data/aviso.json → activo).
   safe(function(){
     var pop = $("[data-afiche]"); if(!pop || !window.fetch) return;
     var KEY = "afiche-visto", last = null;
-    try{ if(sessionStorage.getItem(KEY)) return; }catch(e){}
+    if(vistoHacePoco() && vuelveDesdeElSitio()) return;
     fetch("data/aviso.json", {cache:"no-store"})
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(d){ if(d && d.activo === true) setTimeout(abrir, 700); })
       .catch(function(){ /* sin datos: no se muestra */ });
 
+    function vistoHacePoco(){
+      try{ return Date.now() - (Number(sessionStorage.getItem(KEY)) || 0) < 30 * 60 * 1000; }catch(e){ return false; }
+    }
+    function vuelveDesdeElSitio(){
+      var nav = window.performance && performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null;
+      var tipo = nav ? nav.type : "navigate";
+      if(tipo === "reload") return false;
+      if(tipo === "back_forward") return true;
+      return document.referrer.indexOf(location.origin + "/") === 0;
+    }
     function abrir(){
       if(document.body.classList.contains("lock")) return; // hay otro menú o ventana abierta
       last = document.activeElement;
       pop.hidden = false;
       document.body.classList.add("lock");
-      try{ sessionStorage.setItem(KEY, "1"); }catch(e){}
+      try{ sessionStorage.setItem(KEY, String(Date.now())); }catch(e){}
       setTimeout(function(){ var x = $(".afiche-pop__x", pop); if(x) x.focus(); }, 40);
     }
     function cerrar(){
